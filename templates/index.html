@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SiteLedger v6 — IS 1200 / CPWD DSR Optimizer &amp; Site Control</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = { theme: { extend: { fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'], mono: ['"JetBrains Mono"', 'monospace'] }, colors: { canvas: '#F8FAFC', ink: '#0F172A' } } } };
+  </script>
+  <style>
+    input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; height: 18px; width: 18px; border-radius: 9999px; background: #0f172a; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(15,23,42,.3); cursor: pointer; }
+  </style>
+</head>
+<body class="bg-canvas text-ink font-sans antialiased">
+  <div id="toast" class="fixed bottom-6 right-6 z-50 hidden bg-ink text-white text-sm px-4 py-3 rounded-xl shadow-xl"></div>
+
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+      <a href="#" class="flex items-center gap-2.5 font-extrabold text-xl tracking-tight">
+        <span class="w-8 h-8 rounded-lg bg-ink text-white flex items-center justify-center">
+          <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 20h16M6 16V8M12 16V4M18 16v-6" stroke-linecap="round"/></svg>
+        </span>
+        SiteLedger <span class="text-[10px] font-mono bg-emerald-600 text-white px-1.5 py-0.5 rounded font-bold">v6</span>
+      </a>
+      <nav class="hidden md:flex items-center gap-5 text-sm font-medium text-slate-600">
+        <a href="#plan-upload" class="hover:text-ink">AI Scan</a>
+        <a href="#rates" class="hover:text-ink">Rates</a>
+        <a href="#workspace" class="hover:text-ink">DSR BOQ</a>
+        <a href="#tracker" class="hover:text-ink">Tracker</a>
+        <a href="#copilot" class="hover:text-ink">Copilot</a>
+      </nav>
+      <div class="flex items-center gap-2">
+        <span id="db-badge" class="hidden sm:inline text-[10px] font-mono px-2 py-1 rounded bg-slate-100 text-slate-600">DB: ...</span>
+        <div id="auth-area" class="flex items-center gap-2"></div>
+        <button onclick="upgradePro()" class="hidden sm:inline text-xs font-bold bg-amber-500 text-white px-3 py-2 rounded-lg hover:bg-amber-600">Go Pro ₹499</button>
+        <button onclick="openSaveModal()" class="text-xs font-semibold bg-ink text-white px-3.5 py-2 rounded-lg">+ Save</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="max-w-7xl mx-auto px-6 pt-10 pb-12">
+    <div class="grid lg:grid-cols-12 gap-10 items-center">
+      <div class="lg:col-span-6 space-y-5">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span> IS 1200 / CPWD DSR • PostgreSQL • Razorpay • Gemini AI
+        </div>
+        <h1 class="text-4xl sm:text-[46px] font-extrabold tracking-tight leading-[1.12]">
+          Don't just estimate your build.
+          <span class="text-emerald-600 block mt-1">Optimize &amp; control it.</span>
+        </h1>
+        <p class="text-base sm:text-lg text-slate-600 max-w-xl">
+          Render-ready construction SaaS with DSR/IS 1200 BOQ mapping, live material swap savings, PostgreSQL persistence, branded A4 PDF quotes, and Razorpay Pro billing.
+        </p>
+        <div class="flex flex-wrap gap-3">
+          <a href="#plan-upload" class="bg-ink text-white px-5 py-3 rounded-xl font-semibold text-sm">Scan Floor Plan</a>
+          <a href="#workspace" class="bg-white border border-slate-300 px-5 py-3 rounded-xl font-semibold text-sm">View DSR BOQ</a>
+        </div>
+      </div>
+
+      <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-xl p-6 space-y-4">
+        <div class="flex items-center justify-between border-b pb-3">
+          <div><p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Live Simulator</p><h2 class="text-lg font-bold">Quick Cost Optimizer</h2></div>
+          <div class="inline-flex bg-slate-100 p-1 rounded-xl">
+            <button onclick="setMode('standard')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600">Standard</button>
+            <button onclick="setMode('optimized')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-ink shadow-sm">Optimized</button>
+          </div>
+        </div>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-semibold text-slate-600 block mb-1">City Profile</label>
+            <select id="city-select" onchange="calculate()" class="w-full rounded-lg border bg-slate-50 px-3 py-2 text-sm font-medium">
+              <option value="1.00">Kolkata (Base)</option>
+              <option value="0.93">Midnapore / Tier-2 WB</option>
+              <option value="0.95">Patna / Ranchi</option>
+              <option value="1.10">Delhi NCR</option>
+              <option value="1.18">Mumbai / Pune</option>
+              <option value="1.12">Bengaluru / Hyderabad</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-600 block mb-1">Floors</label>
+            <div class="grid grid-cols-5 gap-1">
+              <button onclick="setFloors(1)" data-floor="1" class="floor-btn py-2 rounded-lg text-xs font-semibold border border-slate-200">G+0</button>
+              <button onclick="setFloors(2)" data-floor="2" class="floor-btn py-2 rounded-lg text-xs font-semibold border border-ink bg-ink text-white">G+1</button>
+              <button onclick="setFloors(3)" data-floor="3" class="floor-btn py-2 rounded-lg text-xs font-semibold border border-slate-200">G+2</button>
+              <button onclick="setFloors(4)" data-floor="4" class="floor-btn py-2 rounded-lg text-xs font-semibold border border-slate-200">G+3</button>
+              <button onclick="setFloors(5)" data-floor="5" class="floor-btn py-2 rounded-lg text-xs font-semibold border border-slate-200">G+4</button>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="flex justify-between mb-1"><label class="text-xs font-semibold">Built-up Area (per floor)</label><span id="area-label" class="font-mono font-bold text-xs bg-slate-100 px-2 py-0.5 rounded">1,500 sq.ft</span></div>
+          <input id="area-slider" type="range" min="800" max="5000" step="100" value="1500" oninput="calculate()" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer" />
+        </div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <div><label class="text-[11px] font-semibold text-slate-500 block mb-1">Margin %</label><input id="margin-pct" type="number" value="10" oninput="calculate()" class="w-full rounded-lg border bg-slate-50 px-2.5 py-1.5 text-xs font-mono font-bold" /></div>
+          <div><label class="text-[11px] font-semibold text-slate-500 block mb-1">Overhead %</label><input id="overhead-pct" type="number" value="8" oninput="calculate()" class="w-full rounded-lg border bg-slate-50 px-2.5 py-1.5 text-xs font-mono font-bold" /></div>
+          <div class="flex flex-col justify-end"><label class="inline-flex items-center gap-2 bg-slate-50 border rounded-lg px-2.5 py-1.5"><input id="gst-toggle" type="checkbox" checked onchange="calculate()" /><span class="text-xs font-semibold">18% GST</span></label></div>
+        </div>
+        <div class="bg-slate-50 rounded-xl p-4 border flex items-end justify-between">
+          <div><p class="text-[11px] font-semibold text-slate-500 uppercase">Client Grand Total</p><p id="total-cost" class="font-mono text-3xl font-bold mt-0.5">₹0</p><p id="rate-label" class="font-mono text-[11px] text-slate-500 mt-1"></p></div>
+          <div id="saving-badge" class="text-right"></div>
+        </div>
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-[11px] font-mono text-slate-500"><span>Standard Baseline</span><span id="bar-std-txt">₹0</span></div>
+          <div class="h-2 bg-slate-200 rounded-full"><div class="h-full bg-slate-500 rounded-full" style="width:100%"></div></div>
+          <div class="flex justify-between text-[11px] font-mono text-emerald-700 font-semibold"><span>Optimized Estimate</span><span id="bar-opt-txt">₹0</span></div>
+          <div class="h-2 bg-slate-200 rounded-full"><div id="bar-opt-fill" class="h-full bg-emerald-500 rounded-full transition-all" style="width:91%"></div></div>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="openSaveModal()" class="flex-1 bg-emerald-600 text-white text-xs font-bold py-2.5 rounded-xl">Lock as Project Budget</button>
+          <button onclick="copyOptimizerWhatsApp()" class="border border-slate-300 text-xs font-semibold px-4 rounded-xl">WhatsApp</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FLOOR PLAN SCAN -->
+  <section id="plan-upload" class="bg-white border-y py-10">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div><p class="text-xs font-bold uppercase text-emerald-600">Gemini Vision + PDF/DXF</p><h2 class="text-2xl font-extrabold">AI Floor Plan Scanner</h2></div>
+        <div class="flex items-center gap-3">
+          <input id="plan-file" type="file" accept=".pdf,.dxf,.png,.jpg,.jpeg,.webp" class="text-xs file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-ink file:text-white file:text-xs file:font-semibold" />
+          <button onclick="uploadPlan()" class="bg-emerald-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl">Analyze Plan</button>
+        </div>
+      </div>
+      <div id="plan-result" class="hidden mt-4 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 space-y-2"></div>
+    </div>
+  </section>
+
+  <!-- CUSTOM RATES -->
+  <section id="rates" class="max-w-7xl mx-auto px-6 py-10">
+    <div class="flex justify-between items-end mb-4">
+      <div><p class="text-xs font-bold uppercase text-emerald-600">Calibration</p><h2 class="text-2xl font-extrabold">Custom Rates &amp; Material Specs</h2></div>
+      <button onclick="resetRates()" class="text-xs font-semibold text-slate-500 underline">Reset</button>
+    </div>
+    <div class="grid sm:grid-cols-4 gap-3 mb-3">
+      <select id="spec-masonry-sel" onchange="calculate()" class="rounded-xl border bg-white px-3 py-2 text-sm font-semibold"><option value="aac" selected>AAC Blocks (DSR 6.4)</option><option value="brick">Red Bricks (DSR 6.1)</option></select>
+      <select id="spec-cement-sel" onchange="calculate()" class="rounded-xl border bg-white px-3 py-2 text-sm font-semibold"><option value="ppc" selected>PPC Grade (DSR 4.1)</option><option value="opc">OPC 53 (DSR 4.1)</option></select>
+      <select id="spec-steel-sel" onchange="calculate()" class="rounded-xl border bg-white px-3 py-2 text-sm font-semibold"><option value="fe550d" selected>Fe550D (DSR 5.22A)</option><option value="fe500">Fe500 (DSR 5.22)</option></select>
+      <select id="spec-plaster-sel" onchange="calculate()" class="rounded-xl border bg-white px-3 py-2 text-sm font-semibold"><option value="opt" selected>12mm Plaster (DSR 13.1)</option><option value="std">18mm Plaster (DSR 13.4)</option></select>
+    </div>
+    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 bg-white p-4 rounded-2xl border">
+      <div><label class="text-[11px] text-slate-500 block mb-1">Cement (₹/bag)</label><input id="rate-cement" type="number" value="400" oninput="calculate()" class="w-full rounded-lg border px-2.5 py-1.5 text-xs font-mono font-bold" /></div>
+      <div><label class="text-[11px] text-slate-500 block mb-1">Steel (₹/kg)</label><input id="rate-steel" type="number" value="69" oninput="calculate()" class="w-full rounded-lg border px-2.5 py-1.5 text-xs font-mono font-bold" /></div>
+      <div><label class="text-[11px] text-slate-500 block mb-1">Sand (₹/cft)</label><input id="rate-sand" type="number" value="78" oninput="calculate()" class="w-full rounded-lg border px-2.5 py-1.5 text-xs font-mono font-bold" /></div>
+      <div><label class="text-[11px] text-slate-500 block mb-1">Aggregate (₹/cft)</label><input id="rate-agg" type="number" value="85" oninput="calculate()" class="w-full rounded-lg border px-2.5 py-1.5 text-xs font-mono font-bold" /></div>
+      <div><label class="text-[11px] text-slate-500 block mb-1">Labour (₹/day)</label><input id="rate-labour" type="number" value="750" oninput="calculate()" class="w-full rounded-lg border px-2.5 py-1.5 text-xs font-mono font-bold" /></div>
+    </div>
+  </section>
+
+  <!-- WORKSPACE (IS 1200 / CPWD DSR BOQ) -->
+  <section id="workspace" class="max-w-7xl mx-auto px-6 pb-12">
+    <div class="flex flex-wrap justify-between items-center gap-4 mb-4">
+      <h2 class="text-2xl font-extrabold">IS 1200 / CPWD DSR 2023 BOQ &amp; Reports</h2>
+      <div class="inline-flex bg-slate-200/70 p-1 rounded-xl text-xs font-bold">
+        <button onclick="switchTab('boq')" id="tab-boq" class="ws-tab px-4 py-2 rounded-lg bg-white shadow-sm">DSR BOQ</button>
+        <button onclick="switchTab('purchase')" id="tab-purchase" class="ws-tab px-4 py-2 rounded-lg text-slate-600">Purchase List</button>
+        <button onclick="switchTab('labour')" id="tab-labour" class="ws-tab px-4 py-2 rounded-lg text-slate-600">Labour</button>
+        <button onclick="switchTab('payments')" id="tab-payments" class="ws-tab px-4 py-2 rounded-lg text-slate-600">Payments</button>
+      </div>
+    </div>
+    <div class="bg-white rounded-2xl border overflow-hidden shadow-sm">
+      <div id="panel-boq" class="ws-panel overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b"><tr><th class="px-4 py-3">DSR / IS Code</th><th class="px-4 py-3">Item Description</th><th class="px-4 py-3">Qty</th><th class="px-4 py-3 text-right">Standard</th><th class="px-4 py-3 text-right">Selected</th><th class="px-4 py-3 text-right">Savings</th></tr></thead>
+          <tbody id="boq-body" class="divide-y"></tbody>
+          <tfoot id="boq-foot" class="bg-slate-900 text-white font-mono text-sm"></tfoot>
+        </table>
+      </div>
+      <div id="panel-purchase" class="ws-panel hidden p-6 overflow-x-auto"><table class="w-full text-sm text-left"><thead class="bg-slate-50 text-xs uppercase border-b"><tr><th class="px-4 py-3">Material</th><th class="px-4 py-3">Net Qty</th><th class="px-4 py-3">Wastage</th><th class="px-4 py-3 text-right">Order Qty</th></tr></thead><tbody id="purchase-body" class="divide-y"></tbody></table></div>
+      <div id="panel-labour" class="ws-panel hidden p-6"><div id="labour-content" class="grid sm:grid-cols-3 gap-4"></div></div>
+      <div id="panel-payments" class="ws-panel hidden p-6"><div id="payments-content" class="space-y-3"></div></div>
+    </div>
+  </section>
+
+  <!-- TRACKER -->
+  <section id="tracker" class="bg-white border-t py-12">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="flex flex-wrap justify-between items-end gap-4 mb-6">
+        <div><p class="text-xs font-bold uppercase text-emerald-600">PostgreSQL / SQLite Ledger</p><h2 class="text-2xl sm:text-3xl font-extrabold">Projects, Expenses &amp; Branded PDF</h2></div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="openSaveModal()" class="bg-ink text-white text-xs font-semibold px-4 py-2.5 rounded-xl">+ New Project</button>
+          <button onclick="exportPDF()" class="bg-emerald-600 text-white text-xs font-semibold px-4 py-2.5 rounded-xl">Download PDF</button>
+          <button onclick="exportCSV()" class="border border-slate-300 text-xs font-semibold px-4 py-2.5 rounded-xl">Export CSV</button>
+        </div>
+      </div>
+      <div class="grid lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-4 space-y-3"><div class="flex justify-between text-xs font-bold uppercase text-slate-400"><span>Saved Projects</span><span id="project-count">0</span></div><div id="projects-list" class="space-y-3"></div></div>
+        <div class="lg:col-span-8"><div id="tracker-panel" class="bg-canvas rounded-2xl border p-6 space-y-5"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COPILOT -->
+  <section id="copilot" class="max-w-7xl mx-auto px-6 py-12">
+    <div class="bg-slate-900 text-white rounded-3xl p-6 sm:p-8">
+      <div class="flex justify-between items-center mb-4">
+        <div><p class="text-xs font-bold uppercase text-emerald-400">Gemini 2.0 Flash</p><h2 class="text-2xl font-extrabold">SiteLedger AI Copilot</h2></div>
+        <span id="ai-mode-badge" class="text-[11px] font-mono bg-slate-800 px-3 py-1 rounded-full text-emerald-400">Checking...</span>
+      </div>
+      <div id="copilot-chat" class="bg-slate-950/60 border border-slate-800 rounded-2xl p-4 h-44 overflow-y-auto space-y-3 text-sm mb-4">
+        <div class="text-slate-300"><strong class="text-emerald-400">Copilot:</strong> Ask about IS 1200 / DSR codes, savings, custom rates, GST, or site expenses.</div>
+      </div>
+      <form onsubmit="sendCopilot(event)" class="flex gap-2">
+        <input id="copilot-input" placeholder="Ask anything..." class="flex-1 rounded-xl bg-slate-800 border border-slate-700 px-4 py-3 text-sm text-white" />
+        <button type="submit" class="bg-emerald-500 text-ink font-bold text-sm px-6 py-3 rounded-xl">Ask</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- AUTH MODAL (WITH FORGOT / RESET PASSWORD) -->
+  <div id="auth-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border shadow-2xl max-w-sm w-full p-6 space-y-4">
+      <div class="flex justify-between"><h3 id="auth-title" class="text-lg font-bold">Sign In</h3><button onclick="document.getElementById('auth-modal').classList.add('hidden')" class="text-xl text-slate-400">&times;</button></div>
+      <form onsubmit="submitAuth(event)" class="space-y-3">
+        <input id="auth-name" placeholder="Full Name" class="hidden w-full rounded-lg border px-3 py-2 text-sm" />
+        <input id="auth-company" placeholder="Firm Name (for PDF)" class="hidden w-full rounded-lg border px-3 py-2 text-sm" />
+        <input id="auth-email" type="email" required placeholder="Email" class="w-full rounded-lg border px-3 py-2 text-sm" />
+        <input id="auth-token" placeholder="Reset Code (from Forgot Password)" class="hidden w-full rounded-lg border px-3 py-2 text-sm font-mono uppercase" />
+        <input id="auth-password" type="password" placeholder="Password" class="w-full rounded-lg border px-3 py-2 text-sm" />
+        <button id="auth-submit-btn" type="submit" class="w-full bg-ink text-white font-bold text-sm py-2.5 rounded-xl">Sign In</button>
+      </form>
+      <div id="auth-msg" class="hidden text-xs bg-emerald-50 text-emerald-800 border border-emerald-200 p-2.5 rounded-lg"></div>
+      <div class="flex justify-between text-xs">
+        <button onclick="openAuthModal(authMode==='login'?'register':'login')" class="font-semibold text-emerald-600" id="auth-switch-btn">Sign Up</button>
+        <button onclick="openAuthModal('forgot')" class="text-slate-500 hover:text-ink">Forgot password?</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SAVE MODAL -->
+  <div id="save-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border shadow-2xl max-w-md w-full p-6 space-y-4">
+      <div class="flex justify-between"><h3 class="text-lg font-bold">Lock Project Budget</h3><button onclick="document.getElementById('save-modal').classList.add('hidden')" class="text-xl text-slate-400">&times;</button></div>
+      <input id="modal-project-name" placeholder="Project Name" class="w-full rounded-lg border px-3 py-2 text-sm" />
+      <input id="modal-company-name" placeholder="Company / Contractor Name" class="w-full rounded-lg border px-3 py-2 text-sm" />
+      <div id="modal-summary" class="bg-slate-50 rounded-xl p-3 text-xs font-mono"></div>
+      <div class="flex justify-end gap-2"><button onclick="document.getElementById('save-modal').classList.add('hidden')" class="px-4 py-2 text-xs">Cancel</button><button onclick="saveProject()" class="px-4 py-2 text-xs font-bold bg-ink text-white rounded-lg">Save Project</button></div>
+    </div>
+  </div>
+
+  <script>
+    let currentFloors = 2, lastCalc = {}, projects = [], activeProjectId = null, activeExpenses = [], authMode = 'login', currentUser = null;
+    const STAGES = ['Foundation', 'RCC Frame', 'Masonry', 'Finishes'], STAGE_ALLOC = { Foundation: 0.20, 'RCC Frame': 0.35, Masonry: 0.22, Finishes: 0.23 };
+    const formatINR = n => '₹' + Math.round(n).toLocaleString('en-IN');
+    const showToast = m => { const t = document.getElementById('toast'); t.textContent = m; t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 3000); };
+
+    function switchTab(n) {
+      document.querySelectorAll('.ws-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('panel-' + n).classList.remove('hidden');
+      document.querySelectorAll('.ws-tab').forEach(b => b.className = 'ws-tab px-4 py-2 rounded-lg text-slate-600');
+      document.getElementById('tab-' + n).className = 'ws-tab px-4 py-2 rounded-lg bg-white shadow-sm';
+    }
+
+    async function checkAuth() {
+      const data = await (await fetch('/api/auth/me')).json();
+      currentUser = data.user;
+      document.getElementById('db-badge').textContent = `DB: ${data.db.toUpperCase()}`;
+      document.getElementById('ai-mode-badge').textContent = data.has_ai ? 'Gemini Vision + AI Live' : 'Local Engine';
+      document.getElementById('auth-area').innerHTML = currentUser
+        ? `<span class="hidden sm:inline text-xs font-semibold text-slate-600">${currentUser.name.split(' ')[0]} <span class="px-1.5 py-0.5 rounded text-[10px] ${currentUser.plan==='pro'?'bg-amber-100 text-amber-700':'bg-slate-100'}">${(currentUser.plan||'free').toUpperCase()}</span></span><button onclick="logout()" class="text-xs font-semibold text-red-600">Logout</button>`
+        : `<button onclick="openAuthModal('login')" class="text-xs font-semibold px-2.5 py-1.5">Sign In</button><button onclick="openAuthModal('register')" class="text-xs font-semibold bg-emerald-600 text-white px-3 py-2 rounded-lg">Sign Up</button>`;
+      loadProjects();
+    }
+
+    function openAuthModal(mode) {
+      authMode = mode;
+      document.getElementById('auth-msg').classList.add('hidden');
+      const titles = { login: 'Sign In', register: 'Create Account', forgot: 'Forgot Password', reset: 'Reset Password' };
+      document.getElementById('auth-title').textContent = titles[mode];
+      document.getElementById('auth-name').classList.toggle('hidden', mode !== 'register');
+      document.getElementById('auth-company').classList.toggle('hidden', mode !== 'register');
+      document.getElementById('auth-token').classList.toggle('hidden', mode !== 'reset');
+      document.getElementById('auth-password').classList.toggle('hidden', mode === 'forgot');
+      document.getElementById('auth-submit-btn').textContent = titles[mode];
+      document.getElementById('auth-switch-btn').textContent = mode === 'login' ? 'Sign Up' : 'Sign In';
+      document.getElementById('auth-modal').classList.remove('hidden');
+    }
+
+    async function submitAuth(e) {
+      e.preventDefault();
+      const email = document.getElementById('auth-email').value.trim();
+      const msg = document.getElementById('auth-msg');
+      if (authMode === 'forgot') {
+        const d = await (await fetch('/api/auth/forgot-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) })).json();
+        openAuthModal('reset');
+        msg.classList.remove('hidden');
+        msg.textContent = d.demo_token ? `Demo reset code: ${d.demo_token}` : d.message;
+        return;
+      }
+      if (authMode === 'reset') {
+        const res = await fetch('/api/auth/reset-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, token: document.getElementById('auth-token').value.trim(), new_password: document.getElementById('auth-password').value }) });
+        const d = await res.json();
+        if (!res.ok) return showToast(d.error || 'Reset failed');
+        showToast(d.message); openAuthModal('login'); return;
+      }
+      const res = await fetch(authMode === 'login' ? '/api/auth/login' : '/api/auth/register', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: document.getElementById('auth-name').value.trim(), company_name: document.getElementById('auth-company').value.trim(), email, password: document.getElementById('auth-password').value })
+      });
+      const d = await res.json();
+      if (!res.ok) return showToast(d.error || 'Error');
+      document.getElementById('auth-modal').classList.add('hidden'); checkAuth();
+    }
+    async function logout() { await fetch('/api/auth/logout', { method: 'POST' }); checkAuth(); }
+
+    async function upgradePro() {
+      const res = await fetch('/api/billing/create-order', { method: 'POST' });
+      const d = await res.json();
+      if (!res.ok) { showToast(d.error); return openAuthModal('login'); }
+      if (d.mode === 'demo') {
+        await fetch('/api/billing/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'demo' }) });
+        showToast('Upgraded to Pro (Demo mode)!'); return checkAuth();
+      }
+      const rzp = new Razorpay({
+        key: d.key_id, amount: d.amount, currency: 'INR', name: 'SiteLedger Pro', order_id: d.order_id,
+        handler: async resp => {
+          const v = await fetch('/api/billing/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(resp) });
+          if (v.ok) { showToast('Payment verified! Pro unlocked.'); checkAuth(); }
+        }
+      });
+      rzp.open();
+    }
+
+    async function uploadPlan() {
+      const f = document.getElementById('plan-file').files[0]; if (!f) return showToast('Choose a file');
+      const fd = new FormData(); fd.append('file', f);
+      const data = await (await fetch('/api/upload-plan', { method: 'POST', body: fd })).json();
+      const box = document.getElementById('plan-result'); box.classList.remove('hidden');
+      const chips = (data.detected_rooms || []).map(r => `<span class="inline-block bg-white border border-emerald-300 px-2 py-0.5 rounded-full font-semibold mr-1">${r}</span>`).join('');
+      box.innerHTML = `<div><strong>${data.filename}</strong> (${data.mode}): ${data.summary}</div>${chips ? `<div>Rooms: ${chips}</div>` : ''}`;
+      if (data.detected_area) document.getElementById('area-slider').value = data.detected_area;
+      if (data.detected_floors) setFloors(data.detected_floors);
+      calculate();
+    }
+
+    function resetRates() { ['rate-cement','rate-steel','rate-sand','rate-agg','rate-labour'].forEach((id, i) => document.getElementById(id).value = [400,69,78,85,750][i]); calculate(); }
+    function setMode(m) {
+      document.getElementById('spec-masonry-sel').value = m === 'standard' ? 'brick' : 'aac';
+      document.getElementById('spec-cement-sel').value = m === 'standard' ? 'opc' : 'ppc';
+      document.getElementById('spec-steel-sel').value = m === 'standard' ? 'fe500' : 'fe550d';
+      document.getElementById('spec-plaster-sel').value = m === 'standard' ? 'std' : 'opt';
+      calculate();
+    }
+    function setFloors(fl) {
+      currentFloors = fl;
+      document.querySelectorAll('.floor-btn').forEach(b => b.className = Number(b.dataset.floor) === fl ? 'floor-btn py-2 rounded-lg text-xs font-semibold border border-ink bg-ink text-white' : 'floor-btn py-2 rounded-lg text-xs font-semibold border border-slate-200');
+      calculate();
+    }
+
+    function calculate() {
+      const areaPerFloor = Number(document.getElementById('area-slider').value), totalArea = areaPerFloor * currentFloors;
+      const citySel = document.getElementById('city-select'), cityMult = Number(citySel.value), cityName = citySel.options[citySel.selectedIndex].text.split(' (')[0];
+      const marginPct = Number(document.getElementById('margin-pct').value || 0), overheadPct = Number(document.getElementById('overhead-pct').value || 0), gstEnabled = document.getElementById('gst-toggle').checked;
+      const rC = Number(document.getElementById('rate-cement').value||400), rS = Number(document.getElementById('rate-steel').value||69), rSd = Number(document.getElementById('rate-sand').value||78), rA = Number(document.getElementById('rate-agg').value||85), rL = Number(document.getElementById('rate-labour').value||750);
+      const masonry = document.getElementById('spec-masonry-sel').value, cement = document.getElementById('spec-cement-sel').value, steel = document.getElementById('spec-steel-sel').value, plaster = document.getElementById('spec-plaster-sel').value;
+      document.getElementById('area-label').textContent = areaPerFloor.toLocaleString('en-IN') + ' sq.ft';
+
+      const cBags = Math.round(totalArea * 0.42), sKgStd = totalArea * 3.8, sKgSel = sKgStd * (steel === 'fe550d' ? 0.94 : 1), sdStd = Math.round(totalArea * 1.8), sdSel = Math.round(sdStd * (plaster === 'opt' ? 0.88 : 1)), agg = Math.round(totalArea * 1.35);
+      const items = [
+        { code: 'DSR 4.1 / IS 1200 P-2', name: cement === 'ppc' ? 'Cement Concrete (PPC)' : 'Cement Concrete (OPC 53)', qty: `${cBags} bags`, std: cBags * rC * 1.08 * cityMult, sel: cBags * rC * (cement === 'ppc' ? 0.97 : 1.08) * cityMult },
+        { code: steel === 'fe550d' ? 'DSR 5.22A / IS 1786' : 'DSR 5.22 / IS 1786', name: steel === 'fe550d' ? 'TMT Steel (Fe550D)' : 'TMT Steel (Fe500)', qty: `${(sKgSel/1000).toFixed(2)} t`, std: sKgStd * rS * cityMult, sel: sKgSel * rS * cityMult },
+        { code: masonry === 'aac' ? 'DSR 6.4 / IS 1200 P-3' : 'DSR 6.1 / IS 1200 P-3', name: masonry === 'aac' ? 'Masonry (AAC Blocks)' : 'Masonry (Red Bricks)', qty: masonry === 'aac' ? `${Math.round(totalArea*0.14)} m³` : `${Math.round(totalArea*8.5)} nos`, std: totalArea * 245 * cityMult, sel: totalArea * (masonry === 'aac' ? 205 : 245) * cityMult },
+        { code: plaster === 'opt' ? 'DSR 13.1 / IS 1200 P-12' : 'DSR 13.4 / IS 1200 P-12', name: plaster === 'opt' ? 'Sand & Plaster (12mm)' : 'Sand & Plaster (18mm)', qty: `${sdSel} cft`, std: sdStd * rSd * cityMult, sel: sdSel * rSd * cityMult },
+        { code: 'DSR 4.2 / IS 383', name: 'Coarse Aggregate (10/20mm)', qty: `${agg} cft`, std: agg * rA * cityMult, sel: agg * rA * cityMult },
+        { code: 'DSR 11.41 / IS 1200 P-11', name: 'Finishing (Tiles, Paint, Doors)', qty: `${totalArea} sq.ft`, std: totalArea * 410 * cityMult, sel: totalArea * 405 * cityMult },
+        { code: 'CPWD MEP / LAB-01', name: 'MEP Services & Labour', qty: 'Lump sum', std: totalArea * rL * 0.58 * cityMult, sel: totalArea * rL * 0.55 * cityMult },
+      ];
+      const stdBase = items.reduce((s,i)=>s+i.std,0), selBase = items.reduce((s,i)=>s+i.sel,0);
+      const grandTotal = selBase * (1 + (marginPct + overheadPct)/100) * (gstEnabled ? 1.18 : 1);
+      const stdGrand = stdBase * (1 + (marginPct + overheadPct)/100) * (gstEnabled ? 1.18 : 1);
+      const saving = Math.max(0, stdGrand - grandTotal), savingPct = stdGrand > 0 ? ((saving / stdGrand)*100).toFixed(1) : '0.0';
+
+      document.getElementById('total-cost').textContent = formatINR(grandTotal);
+      document.getElementById('rate-label').textContent = `${formatINR(grandTotal/totalArea)} / sq.ft • ${totalArea.toLocaleString('en-IN')} sq.ft`;
+      document.getElementById('saving-badge').innerHTML = saving > 0 ? `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 font-mono text-xs font-bold">-${savingPct}% Saved</span><p class="font-mono text-sm font-bold text-emerald-600 mt-1">${formatINR(saving)}</p>` : `<span class="px-2.5 py-1 rounded-full bg-slate-200 text-xs font-bold">Baseline</span>`;
+      document.getElementById('bar-std-txt').textContent = formatINR(stdGrand);
+      document.getElementById('bar-opt-txt').textContent = formatINR(grandTotal);
+      document.getElementById('bar-opt-fill').style.width = `${Math.max(10, Math.min(100, (grandTotal/(stdGrand||1))*100)).toFixed(1)}%`;
+
+      document.getElementById('boq-body').innerHTML = items.map(i => `<tr><td class="px-4 py-3 font-mono text-[11px] text-emerald-700 font-bold whitespace-nowrap">${i.code}</td><td class="px-4 py-3 font-semibold">${i.name}</td><td class="px-4 py-3 font-mono text-xs text-slate-500">${i.qty}</td><td class="px-4 py-3 text-right font-mono text-slate-500">${formatINR(i.std)}</td><td class="px-4 py-3 text-right font-mono font-semibold">${formatINR(i.sel)}</td><td class="px-4 py-3 text-right font-mono font-bold text-emerald-600">${i.std-i.sel>0?'-'+formatINR(i.std-i.sel):'—'}</td></tr>`).join('');
+      document.getElementById('boq-foot').innerHTML = `<tr><td class="px-4 py-3 font-sans font-bold" colspan="4">Grand Total (Margin ${marginPct}%, OH ${overheadPct}%, GST ${gstEnabled?'18%':'0%'})</td><td class="px-4 py-3 text-right text-emerald-400 font-bold" colspan="2">${formatINR(grandTotal)}</td></tr>`;
+      document.getElementById('purchase-body').innerHTML = [['Cement', cBags+' bags', '+3%', Math.round(cBags*1.03)+' bags'], ['TMT Steel', (sKgSel/1000).toFixed(2)+' t', '+4%', ((sKgSel*1.04)/1000).toFixed(2)+' t'], ['Sand', sdSel+' cft', '+6%', Math.round(sdSel*1.06)+' cft'], ['Aggregate', agg+' cft', '+5%', Math.round(agg*1.05)+' cft']].map(r=>`<tr><td class="px-4 py-3 font-semibold">${r[0]}</td><td class="px-4 py-3 font-mono text-xs">${r[1]}</td><td class="px-4 py-3 font-mono text-xs text-amber-600 font-bold">${r[2]}</td><td class="px-4 py-3 text-right font-mono font-bold">${r[3]}</td></tr>`).join('');
+      const sk = Math.round(totalArea*0.35), usk = Math.round(totalArea*0.6);
+      document.getElementById('labour-content').innerHTML = `<div class="p-4 rounded-xl bg-slate-50 border"><p class="text-xs font-bold text-slate-400">Skilled</p><p class="font-mono text-2xl font-bold">${sk} days</p></div><div class="p-4 rounded-xl bg-slate-50 border"><p class="text-xs font-bold text-slate-400">Unskilled</p><p class="font-mono text-2xl font-bold">${usk} days</p></div><div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200"><p class="text-xs font-bold text-emerald-700">Est. Cost</p><p class="font-mono text-2xl font-bold text-emerald-700">${formatINR((sk*rL+usk*480)*cityMult)}</p></div>`;
+      document.getElementById('payments-content').innerHTML = STAGES.map((st, i) => `<div class="flex justify-between p-4 rounded-xl bg-slate-50 border"><div><p class="text-xs text-slate-400 font-mono">Milestone 0${i+1}</p><p class="font-bold">${st} (${Math.round(STAGE_ALLOC[st]*100)}%)</p></div><p class="font-mono font-bold text-lg">${formatINR(grandTotal*STAGE_ALLOC[st])}</p></div>`).join('');
+
+      lastCalc = { city: cityName, area_per_floor: areaPerFloor, floors: currentFloors, totalArea, standard_budget: Math.round(stdGrand), optimized_budget: Math.round(grandTotal), grand_total: Math.round(grandTotal), saving: Math.round(saving), savingPct, margin_pct: marginPct, overhead_pct: overheadPct, gst_enabled: gstEnabled, masonry_spec: masonry==='aac'?'AAC Blocks':'Red Bricks', cement_spec: cement==='ppc'?'PPC Grade':'OPC 53', steel_spec: steel==='fe550d'?'Fe550D':'Fe500', plaster_spec: plaster==='opt'?'12mm Optimized':'18mm Thick', custom_rates: { cement:rC, steel:rS, sand:rSd, agg:rA, labour:rL } };
+    }
+
+    function openSaveModal() { document.getElementById('modal-company-name').value = currentUser?.company_name || ''; document.getElementById('modal-summary').textContent = `${lastCalc.city} • ${lastCalc.totalArea} sq.ft • ${formatINR(lastCalc.optimized_budget)}`; document.getElementById('save-modal').classList.remove('hidden'); }
+    async function saveProject() {
+      const name = document.getElementById('modal-project-name').value.trim(); if (!name) return showToast('Enter name');
+      const res = await fetch('/api/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...lastCalc, name, company_name: document.getElementById('modal-company-name').value.trim() }) });
+      if (res.ok) { const d = await res.json(); activeProjectId = d.id; document.getElementById('save-modal').classList.add('hidden'); loadProjects(); }
+    }
+    async function loadProjects() {
+      projects = await (await fetch('/api/projects')).json();
+      document.getElementById('project-count').textContent = projects.length;
+      const list = document.getElementById('projects-list');
+      if (!projects.length) { list.innerHTML = `<div class="p-5 rounded-xl border border-dashed text-sm text-slate-500 text-center">No projects yet.</div>`; document.getElementById('tracker-panel').innerHTML = `<div class="py-10 text-center text-sm text-slate-500">Save a project to track expenses &amp; download PDF quotes.</div>`; activeProjectId = null; return; }
+      if (!activeProjectId || !projects.find(p => p.id === activeProjectId)) activeProjectId = projects[0].id;
+      list.innerHTML = projects.map(p => `<div onclick="activeProjectId=${p.id};loadProjects()" class="cursor-pointer p-4 rounded-xl border ${p.id===activeProjectId?'border-ink bg-slate-900 text-white':'bg-white'}"><div class="flex justify-between font-bold text-sm"><span>${p.name}</span><span class="font-mono text-xs text-emerald-400">${Math.min(100,Math.round((p.total_spent/(p.optimized_budget||1))*100))}%</span></div><p class="text-[11px] font-mono mt-1 opacity-75">${formatINR(p.total_spent)} / ${formatINR(p.optimized_budget)}</p></div>`).join('');
+      const p = projects.find(x => x.id === activeProjectId);
+      activeExpenses = await (await fetch(`/api/projects/${p.id}/expenses`)).json();
+      const spent = activeExpenses.reduce((s, e) => s + Number(e.amount), 0), rem = p.optimized_budget - spent;
+      const rows = activeExpenses.length ? activeExpenses.map(e => `<tr class="border-b text-xs"><td class="py-2 font-mono text-slate-500">${e.expense_date}</td><td class="py-2 font-semibold">${e.stage}</td><td class="py-2">${e.material} ${e.quantity?`(${e.quantity})`:''}</td><td class="py-2 text-right font-mono font-bold">${formatINR(e.amount)}</td><td class="py-2 text-right"><button onclick="deleteExpense(${e.id})" class="text-red-500">Delete</button></td></tr>`).join('') : `<tr><td colspan="5" class="py-4 text-center text-xs text-slate-400">No expenses logged yet.</td></tr>`;
+      document.getElementById('tracker-panel').innerHTML = `
+        <div class="flex justify-between border-b pb-3"><div><h3 class="text-xl font-extrabold">${p.name}</h3><p class="text-xs text-slate-500">${p.city} • ${p.masonry_spec}, ${p.cement_spec}, ${p.steel_spec}</p></div><button onclick="deleteProject(${p.id})" class="text-xs text-red-600 font-semibold">Delete</button></div>
+        <div class="grid sm:grid-cols-3 gap-3">
+          <div class="bg-white p-3.5 rounded-xl border"><p class="text-[11px] uppercase text-slate-400">Budget</p><p class="font-mono text-lg font-bold">${formatINR(p.optimized_budget)}</p></div>
+          <div class="bg-white p-3.5 rounded-xl border"><p class="text-[11px] uppercase text-slate-400">Spent</p><p class="font-mono text-lg font-bold">${formatINR(spent)}</p></div>
+          <div class="bg-white p-3.5 rounded-xl border"><p class="text-[11px] uppercase text-slate-400">${rem<0?'Overrun':'Remaining'}</p><p class="font-mono text-lg font-bold ${rem<0?'text-red-600':'text-emerald-600'}">${formatINR(Math.abs(rem))}</p></div>
+        </div>
+        <form onsubmit="addExpense(event)" class="bg-white p-4 rounded-xl border grid sm:grid-cols-5 gap-2">
+          <select id="exp-stage" class="rounded-lg border px-2 py-2 text-xs font-semibold"><option>Foundation</option><option>RCC Frame</option><option>Masonry</option><option>Finishes</option></select>
+          <input id="exp-material" required placeholder="Material" class="rounded-lg border px-2 py-2 text-xs" />
+          <input id="exp-qty" placeholder="Qty" class="rounded-lg border px-2 py-2 text-xs" />
+          <input id="exp-amount" type="number" min="1" required placeholder="₹ Amount" class="rounded-lg border px-2 py-2 text-xs font-mono" />
+          <button type="submit" class="bg-ink text-white text-xs font-bold rounded-lg px-3 py-2">+ Add Bill</button>
+        </form>
+        <div class="bg-white p-4 rounded-xl border overflow-x-auto"><table class="w-full text-left">${rows}</table></div>
+      `;
+    }
+    async function addExpense(e) { e.preventDefault(); await fetch(`/api/projects/${activeProjectId}/expenses`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stage: document.getElementById('exp-stage').value, material: document.getElementById('exp-material').value.trim(), quantity: document.getElementById('exp-qty').value.trim(), amount: Number(document.getElementById('exp-amount').value) }) }); loadProjects(); }
+    async function deleteExpense(id) { await fetch(`/api/expenses/${id}`, { method: 'DELETE' }); loadProjects(); }
+    async function deleteProject(id) { if (!confirm('Delete project?')) return; await fetch(`/api/projects/${id}`, { method: 'DELETE' }); activeProjectId = null; loadProjects(); }
+    function exportCSV() { if (!activeProjectId) return showToast('Select a project'); window.location.href = `/api/projects/${activeProjectId}/export/csv`; }
+    function exportPDF() { if (!activeProjectId) return showToast('Select a project'); window.location.href = `/api/projects/${activeProjectId}/export/pdf`; }
+    async function sendCopilot(e) {
+      e.preventDefault();
+      const input = document.getElementById('copilot-input'); const q = input.value.trim(); if (!q) return; input.value = '';
+      const chat = document.getElementById('copilot-chat');
+      chat.innerHTML += `<div class="text-right"><span class="inline-block bg-emerald-600 text-white px-3 py-1.5 rounded-xl text-xs">${q}</span></div>`;
+      const d = await (await fetch('/api/copilot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q, calc: lastCalc, project: projects.find(x => x.id === activeProjectId) || null, expenses: activeExpenses }) })).json();
+      chat.innerHTML += `<div class="text-slate-200"><strong class="text-emerald-400">Copilot:</strong> ${d.answer.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')}</div>`;
+      chat.scrollTop = chat.scrollHeight;
+    }
+    function copyOptimizerWhatsApp() { navigator.clipboard.writeText(`*SiteLedger v6 Quote*
+City: ${lastCalc.city}
+Area: ${lastCalc.totalArea} sq.ft
+Total: ${formatINR(lastCalc.optimized_budget)}
+Savings: ${formatINR(lastCalc.saving)}`).then(() => showToast('WhatsApp summary copied!')); }
+    calculate(); checkAuth();
+  </script>
+</body>
+</html>
