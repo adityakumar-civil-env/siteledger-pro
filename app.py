@@ -499,7 +499,7 @@ def copilot():
     api_key = os.environ.get("GEMINI_API_KEY")
     if api_key and question:
         try:
-            prompt = f"You are SiteLedger AI Copilot for Indian civil contractors. Answer concisely in INR.
+            prompt = f"You are SiteLedger AI Copilot for Indian civil contractors. Answer concisely in INR.\nEstimate: {json.dumps(calc)}\nProject: {json.dumps(project) if project else 'None'}\nExpenses count: {len(expenses)}, total: {sum(float(e.get('amount',0)) for e in expenses)}\nQ: {question}"
 Estimate: {json.dumps(calc)}
 Project: {json.dumps(project) if project else 'None'}
 Expenses count: {len(expenses)}, total: {sum(float(e.get('amount',0)) for e in expenses)}
