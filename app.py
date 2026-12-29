@@ -500,10 +500,6 @@ def copilot():
     if api_key and question:
         try:
             prompt = f"You are SiteLedger AI Copilot for Indian civil contractors. Answer concisely in INR.\nEstimate: {json.dumps(calc)}\nProject: {json.dumps(project) if project else 'None'}\nExpenses count: {len(expenses)}, total: {sum(float(e.get('amount',0)) for e in expenses)}\nQ: {question}"
-Estimate: {json.dumps(calc)}
-Project: {json.dumps(project) if project else 'None'}
-Expenses count: {len(expenses)}, total: {sum(float(e.get('amount',0)) for e in expenses)}
-Q: {question}"
             url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={api_key}"
             body = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode()
             req = urlrequest.Request(url, data=body, headers={"Content-Type": "application/json"})
