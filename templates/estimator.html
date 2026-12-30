@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Estimator &amp; DSR BOQ — SiteLedger v6{% endblock %}
+{% block head_extra %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>{% endblock %}
 {% block content %}
 <section class="max-w-7xl mx-auto px-6 pt-8 pb-6">
   <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
@@ -150,6 +151,25 @@
     <div id="panel-labour" class="ws-panel hidden p-6"><div id="labour-content" class="grid sm:grid-cols-3 gap-4"></div></div>
     <div id="panel-payments" class="ws-panel hidden p-6"><div id="payments-content" class="space-y-3"></div></div>
     <div id="panel-timeline" class="ws-panel hidden p-6"><div id="timeline-content" class="space-y-4"></div></div>
+  </div>
+</section>
+
+<!-- ML MATERIAL PRICE TREND & FORECAST -->
+<section class="max-w-7xl mx-auto px-6 pb-8">
+  <div class="bg-white rounded-2xl border p-6 shadow-sm space-y-4">
+    <div class="flex flex-wrap justify-between items-center gap-3">
+      <div>
+        <p class="text-xs font-bold uppercase text-emerald-600">Time-Series ML Regression + Seasonal Index</p>
+        <h2 class="text-xl font-extrabold">6-Month Material Price Trend &amp; Procurement Forecast</h2>
+      </div>
+      <div class="inline-flex bg-slate-100 p-1 rounded-xl text-xs font-bold">
+        <button onclick="loadTrends('steel')" id="tr-steel" class="tr-btn px-3 py-1.5 rounded-lg bg-white shadow-sm">Steel</button>
+        <button onclick="loadTrends('cement')" id="tr-cement" class="tr-btn px-3 py-1.5 rounded-lg text-slate-600">Cement</button>
+        <button onclick="loadTrends('sand')" id="tr-sand" class="tr-btn px-3 py-1.5 rounded-lg text-slate-600">Sand</button>
+      </div>
+    </div>
+    <div id="trend-advice" class="text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-800 px-3.5 py-2 rounded-xl">Loading ML forecast...</div>
+    <div class="h-52"><canvas id="trend-chart"></canvas></div>
   </div>
 </section>
 
@@ -343,5 +363,30 @@
   if (qp.get('preset')) loadPreset(qp.get('preset'));
   if (qp.get('tab')) switchTab(qp.get('tab'));
   renderRooms(); setFloors(currentFloors);
+
+  let trendChart = null;
+  async function loadTrends(mat) {
+    document.querySelectorAll('.tr-btn').forEach(b => b.className = 'tr-btn px-3 py-1.5 rounded-lg text-slate-600');
+    document.getElementById('tr-' + mat).className = 'tr-btn px-3 py-1.5 rounded-lg bg-white shadow-sm';
+    const citySel = document.getElementById('city-select');
+    const city = citySel.options[citySel.selectedIndex].text.split(' (')[0];
+    const d = await (await fetch(`/api/ml/price-trends?city=${encodeURIComponent(city)}&material=${mat}`)).json();
+    document.getElementById('trend-advice').textContent = `ML Forecast (${d.city} • ${d.model}): ${d.advice}`;
+    if (window.Chart) {
+      if (trendChart) trendChart.destroy();
+      trendChart = new Chart(document.getElementById('trend-chart'), {
+        type: 'line',
+        data: {
+          labels: d.labels,
+          datasets: [
+            { label: `Historical (${d.unit})`, data: d.historical, borderColor: '#0F172A', backgroundColor: '#0F172A', tension: 0.3, borderWidth: 2.5 },
+            { label: `ML Forecast (${d.unit})`, data: d.forecast, borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,0.12)', borderDash: [6, 4], tension: 0.3, borderWidth: 2.5, fill: true }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { boxWidth: 12, font: { size: 11 } } } }, scales: { y: { ticks: { font: { size: 10 } } }, x: { ticks: { font: { size: 10 } } } } }
+      });
+    }
+  }
+  loadTrends('steel');
 </script>
 {% endblock %}

@@ -1,80 +1,152 @@
 {% extends "base.html" %}
-{% block title %}SiteLedger v6 — Construction Cost Optimizer, DSR BOQ &amp; Site Control{% endblock %}
+{% block title %}SiteLedger v6 — IS 1200 / CPWD DSR Estimator &amp; Site Control{% endblock %}
+{% block head_extra %}
+<style>
+  @keyframes scanSweep {
+    0% { top: 8%; opacity: 0.2; }
+    50% { top: 86%; opacity: 1; }
+    100% { top: 8%; opacity: 0.2; }
+  }
+  .scan-line { animation: scanSweep 2.6s ease-in-out infinite; }
+  @keyframes pulseNode {
+    0%, 100% { transform: scale(1); opacity: 0.85; }
+    50% { transform: scale(1.04); opacity: 1; }
+  }
+  .pulse-node { animation: pulseNode 2s ease-in-out infinite; }
+</style>
+{% endblock %}
 {% block content %}
-<section class="max-w-7xl mx-auto px-6 pt-12 pb-16">
-  <div class="grid lg:grid-cols-12 gap-12 items-center">
-    <div class="lg:col-span-6 space-y-6">
-      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
-        <span class="w-2 h-2 rounded-full bg-emerald-500"></span> IS 1200 / CPWD DSR 2023 • Room Takeoff • Live Site Control
-      </div>
-      <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight leading-[1.1]">
-        Estimate accurately.
-        <span class="text-emerald-600 block mt-1">Control every rupee on site.</span>
-      </h1>
-      <p class="text-base sm:text-lg text-slate-600 max-w-xl leading-relaxed">
-        Built for Indian civil engineers, contractors, and builders. Generate IS 1200 / CPWD DSR BOQs, audit margin risks, compare AAC vs Red Brick savings, and track stage-wise site expenses in real time.
-      </p>
-      <div class="flex flex-wrap gap-3">
-        <a href="/estimator" class="bg-ink text-white px-6 py-3.5 rounded-xl font-semibold text-sm hover:bg-slate-800 shadow-sm">Start Free Estimate</a>
-        <a href="/scanner" class="bg-white border border-slate-300 px-6 py-3.5 rounded-xl font-semibold text-sm hover:bg-slate-50">Scan Floor Plan</a>
-        <a href="/dsr-guide" class="text-sm font-semibold text-emerald-700 px-3 py-3.5 hover:underline">View Sample BOQ →</a>
-      </div>
-      <div class="grid grid-cols-3 gap-4 pt-4 border-t border-slate-200">
-        <div><p class="font-mono text-xl font-extrabold">IS 1200</p><p class="text-xs text-slate-500">Standard measurement</p></div>
-        <div><p class="font-mono text-xl font-extrabold text-emerald-600">-8.5%</p><p class="text-xs text-slate-500">Avg. spec optimization</p></div>
-        <div><p class="font-mono text-xl font-extrabold">4 Stages</p><p class="text-xs text-slate-500">Live burn tracking</p></div>
-      </div>
-    </div>
+<!-- REALISTIC SITE HERO WITH FLOATING COST CHECK CARD -->
+<section class="relative overflow-hidden bg-slate-900">
+  <div class="absolute inset-0 bg-cover bg-center" style="background-image: url('/static/images/hero-site.jpg');"></div>
+  <div class="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/75 to-slate-950/50"></div>
 
-    <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-xl p-6 space-y-5">
-      <div class="flex items-center justify-between border-b pb-3">
-        <div><p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Instant Preview</p><h2 class="text-lg font-bold">Quick Construction Cost Check</h2></div>
-        <span class="text-[11px] font-mono bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full font-semibold">CPWD DSR 2023</span>
+  <div class="relative max-w-7xl mx-auto px-6 py-14 lg:py-20">
+    <div class="grid lg:grid-cols-12 gap-10 items-center">
+      <div class="lg:col-span-6 space-y-6 text-white">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-semibold backdrop-blur-sm">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> IS 1200 / CPWD DSR 2023 • AI Takeoff • Live Site Control
+        </div>
+        <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight leading-[1.1]">
+          Estimate faster.
+          <span class="text-emerald-400 block mt-1">Control every rupee on site.</span>
+        </h1>
+        <p class="text-base sm:text-lg text-slate-200 max-w-xl leading-relaxed">
+          Built by civil engineers for Indian contractors &amp; builders. Generate IS 1200 / CPWD DSR BOQs, audit margin risks, compare AAC vs Red Brick savings, and track stage-wise site expenses.
+        </p>
+        <div class="flex flex-wrap gap-3">
+          <a href="/estimator" class="bg-emerald-500 hover:bg-emerald-400 text-ink px-6 py-3.5 rounded-xl font-bold text-sm shadow-lg">Start Free Estimate</a>
+          <a href="#interactive-tour" onclick="playTour(0)" class="bg-white/10 hover:bg-white/20 backdrop-blur border border-white/25 text-white px-6 py-3.5 rounded-xl font-semibold text-sm flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full bg-emerald-400 text-ink flex items-center justify-center text-[10px]">▶</span> Take a Self-Guided Tour
+          </a>
+        </div>
+        <div class="grid grid-cols-3 gap-4 pt-4 border-t border-white/15">
+          <div><p class="font-mono text-xl font-extrabold text-white">IS 1200</p><p class="text-xs text-slate-300">Standard measurement</p></div>
+          <div><p class="font-mono text-xl font-extrabold text-emerald-400">-8.5%</p><p class="text-xs text-slate-300">Avg. spec optimization</p></div>
+          <div><p class="font-mono text-xl font-extrabold text-white">4 Stages</p><p class="text-xs text-slate-300">Live burn tracking</p></div>
+        </div>
       </div>
-      <div class="grid sm:grid-cols-2 gap-3">
-        <div>
-          <label class="text-xs font-semibold text-slate-600 block mb-1">City</label>
-          <select id="mini-city" onchange="miniCalc()" class="w-full rounded-lg border bg-slate-50 px-3 py-2 text-sm font-medium">
-            <option value="1.00">Kolkata (Base)</option>
-            <option value="0.93">Midnapore / Tier-2 WB</option>
-            <option value="0.95">Patna / Ranchi</option>
-            <option value="1.10">Delhi NCR</option>
-            <option value="1.18">Mumbai / Pune</option>
-            <option value="1.12">Bengaluru / Hyderabad</option>
-          </select>
+
+      <!-- FLOATING WHITE QUICK ESTIMATE CARD -->
+      <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 space-y-5">
+        <div class="flex items-center justify-between border-b pb-3">
+          <div><p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Instant Preview</p><h2 class="text-lg font-bold">Quick Construction Cost Check</h2></div>
+          <span class="text-[11px] font-mono bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full font-semibold">CPWD DSR 2023</span>
+        </div>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-semibold text-slate-600 block mb-1">City</label>
+            <select id="mini-city" onchange="miniCalc()" class="w-full rounded-lg border bg-slate-50 px-3 py-2 text-sm font-medium">
+              <option value="1.00">Kolkata (Base)</option>
+              <option value="0.93">Midnapore / Tier-2 WB</option>
+              <option value="0.95">Patna / Ranchi</option>
+              <option value="1.10">Delhi NCR</option>
+              <option value="1.18">Mumbai / Pune</option>
+              <option value="1.12">Bengaluru / Hyderabad</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-600 block mb-1">Floors</label>
+            <select id="mini-floors" onchange="miniCalc()" class="w-full rounded-lg border bg-slate-50 px-3 py-2 text-sm font-medium">
+              <option value="1">G+0 (1 Floor)</option>
+              <option value="2" selected>G+1 (2 Floors)</option>
+              <option value="3">G+2 (3 Floors)</option>
+              <option value="4">G+3 (4 Floors)</option>
+              <option value="5">G+4 (5 Floors)</option>
+            </select>
+          </div>
         </div>
         <div>
-          <label class="text-xs font-semibold text-slate-600 block mb-1">Floors</label>
-          <select id="mini-floors" onchange="miniCalc()" class="w-full rounded-lg border bg-slate-50 px-3 py-2 text-sm font-medium">
-            <option value="1">G+0 (1 Floor)</option>
-            <option value="2" selected>G+1 (2 Floors)</option>
-            <option value="3">G+2 (3 Floors)</option>
-            <option value="4">G+3 (4 Floors)</option>
-            <option value="5">G+4 (5 Floors)</option>
-          </select>
+          <div class="flex justify-between mb-1"><label class="text-xs font-semibold">Area per Floor</label><span id="mini-area-lbl" class="font-mono text-xs font-bold bg-slate-100 px-2 py-0.5 rounded">1,500 sq.ft</span></div>
+          <input id="mini-area" type="range" min="800" max="5000" step="100" value="1500" oninput="miniCalc()" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer" />
         </div>
-      </div>
-      <div>
-        <div class="flex justify-between mb-1"><label class="text-xs font-semibold">Area per Floor</label><span id="mini-area-lbl" class="font-mono text-xs font-bold bg-slate-100 px-2 py-0.5 rounded">1,500 sq.ft</span></div>
-        <input id="mini-area" type="range" min="800" max="5000" step="100" value="1500" oninput="miniCalc()" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer" />
-      </div>
-      <div class="bg-slate-50 rounded-xl p-4 border flex items-end justify-between">
-        <div>
-          <p class="text-[11px] font-semibold text-slate-500 uppercase">Optimized Estimate (incl. GST)</p>
-          <p id="mini-total" class="font-mono text-3xl font-bold mt-0.5">₹0</p>
-          <p id="mini-range" class="font-mono text-[11px] text-slate-500 mt-1">Planning range (-6% to +10%): ...</p>
+        <div class="bg-slate-50 rounded-xl p-4 border flex items-end justify-between">
+          <div>
+            <p class="text-[11px] font-semibold text-slate-500 uppercase">Optimized Estimate (incl. GST)</p>
+            <p id="mini-total" class="font-mono text-3xl font-bold mt-0.5">₹0</p>
+            <p id="mini-range" class="font-mono text-[11px] text-slate-500 mt-1">Planning range (-6% to +10%): ...</p>
+          </div>
+          <div class="text-right">
+            <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 font-mono text-xs font-bold">Spec Savings</span>
+            <p id="mini-saving" class="font-mono text-sm font-bold text-emerald-600 mt-1">₹0</p>
+          </div>
         </div>
-        <div class="text-right">
-          <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 font-mono text-xs font-bold">Spec Savings</span>
-          <p id="mini-saving" class="font-mono text-sm font-bold text-emerald-600 mt-1">₹0</p>
-        </div>
+        <a id="mini-open-btn" href="/estimator" class="block text-center bg-ink text-white text-sm font-bold py-3 rounded-xl hover:bg-slate-800">Open Full Room Takeoff &amp; DSR BOQ →</a>
       </div>
-      <a id="mini-open-btn" href="/estimator" class="block text-center bg-ink text-white text-sm font-bold py-3 rounded-xl hover:bg-slate-800">Open Full Room Takeoff &amp; DSR BOQ →</a>
     </div>
   </div>
 </section>
 
-<section id="how-it-works" class="bg-white border-y py-14">
+<!-- INTERACTIVE PRODUCT WALKTHROUGH / ANIMATED TOUR PLAYER -->
+<section id="interactive-tour" class="bg-white border-b py-14">
+  <div class="max-w-7xl mx-auto px-6">
+    <div class="grid lg:grid-cols-12 gap-8 items-center">
+      <div class="lg:col-span-5 space-y-5">
+        <p class="text-xs font-bold uppercase text-emerald-600">Interactive Product Tour</p>
+        <h2 class="text-2xl sm:text-3xl font-extrabold leading-tight">See SiteLedger in Action — Without Signing Up</h2>
+        <p class="text-sm text-slate-600 leading-relaxed">Watch how contractors go from a raw floor plan to an audited CPWD DSR BOQ and live site expense control in under 60 seconds.</p>
+        <div class="space-y-2.5">
+          <button onclick="setTourStep(0)" id="tour-btn-0" class="w-full text-left p-3.5 rounded-xl border-2 border-ink bg-slate-50 transition">
+            <p class="font-mono text-[11px] font-bold text-emerald-700">01 • AI PLAN SCANNER</p>
+            <p class="font-bold text-sm mt-0.5">Auto-Detect Rooms, Area &amp; Floors</p>
+          </button>
+          <button onclick="setTourStep(1)" id="tour-btn-1" class="w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-slate-300 transition">
+            <p class="font-mono text-[11px] font-bold text-slate-400">02 • DSR BOQ &amp; ECO OPTIMIZER</p>
+            <p class="font-bold text-sm mt-0.5">Compare AAC/PPC Savings &amp; Audit Risks</p>
+          </button>
+          <button onclick="setTourStep(2)" id="tour-btn-2" class="w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-slate-300 transition">
+            <p class="font-mono text-[11px] font-bold text-slate-400">03 • LIVE BURN TRACKER &amp; PDF</p>
+            <p class="font-bold text-sm mt-0.5">Monitor Stage Spend &amp; Export A4 Quote</p>
+          </button>
+        </div>
+        <div class="flex items-center gap-3 pt-1">
+          <button id="tour-play-btn" onclick="toggleTourPlay()" class="bg-ink text-white text-xs font-bold px-4 py-2.5 rounded-xl">⏸ Pause Tour</button>
+          <a id="tour-cta-link" href="/scanner" class="text-xs font-bold text-emerald-700 hover:underline">Try AI Scanner Live →</a>
+        </div>
+      </div>
+
+      <!-- ANIMATED SIMULATOR SCREEN -->
+      <div class="lg:col-span-7 bg-slate-950 text-white rounded-2xl border border-slate-800 shadow-2xl overflow-hidden">
+        <div class="bg-slate-900 px-4 py-2.5 border-b border-slate-800 flex items-center justify-between">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-red-500/80"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400/80"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400/80"></span>
+            <span id="tour-url" class="ml-3 font-mono text-[11px] text-slate-400">siteledger.app/scanner</span>
+          </div>
+          <span class="font-mono text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full">LIVE DEMO</span>
+        </div>
+
+        <div id="tour-stage" class="p-6 min-h-[300px] flex flex-col justify-between relative"></div>
+
+        <div class="h-1 bg-slate-800 w-full"><div id="tour-progress" class="h-full bg-emerald-400 transition-all duration-500" style="width:33%"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3-STEP HOW IT WORKS -->
+<section id="how-it-works" class="bg-canvas py-14">
   <div class="max-w-7xl mx-auto px-6">
     <div class="flex flex-wrap items-end justify-between gap-4 mb-8">
       <div>
@@ -84,17 +156,17 @@
       <p class="text-xs sm:text-sm text-slate-500 max-w-md">Replace scattered Excel sheets with one engineering-grade workflow.</p>
     </div>
     <div class="grid md:grid-cols-3 gap-6">
-      <a href="/scanner" class="group bg-canvas rounded-2xl border p-6 space-y-2.5 hover:border-ink transition">
+      <a href="/scanner" class="group bg-white rounded-2xl border p-6 space-y-2.5 hover:border-ink transition shadow-sm">
         <span class="inline-block font-mono text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full">01 • SCAN OR ENTER ROOMS</span>
         <h3 class="font-bold text-lg group-hover:text-emerald-700">Floor Plan &amp; Room Takeoff</h3>
         <p class="text-xs text-slate-600 leading-relaxed">Upload a PDF, DXF, or floor plan image for AI detection—or enter room-by-room dimensions in our Estimator.</p>
       </a>
-      <a href="/estimator" class="group bg-canvas rounded-2xl border p-6 space-y-2.5 hover:border-ink transition">
+      <a href="/estimator" class="group bg-white rounded-2xl border p-6 space-y-2.5 hover:border-ink transition shadow-sm">
         <span class="inline-block font-mono text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full">02 • OPTIMIZE &amp; AUDIT</span>
         <h3 class="font-bold text-lg group-hover:text-emerald-700">DSR BOQ &amp; Risk Flags</h3>
         <p class="text-xs text-slate-600 leading-relaxed">Compare AAC vs Red Bricks, PPC vs OPC, Fe550D vs Fe500 with IS 1200 codes, CO₂ savings, and automatic margin/rate risk alerts.</p>
       </a>
-      <a href="/tracker" class="group bg-canvas rounded-2xl border p-6 space-y-2.5 hover:border-ink transition">
+      <a href="/tracker" class="group bg-white rounded-2xl border p-6 space-y-2.5 hover:border-ink transition shadow-sm">
         <span class="inline-block font-mono text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full">03 • CONTROL &amp; EXPORT</span>
         <h3 class="font-bold text-lg group-hover:text-emerald-700">Burn Charts &amp; Branded PDF</h3>
         <p class="text-xs text-slate-600 leading-relaxed">Lock your budget, log daily vendor bills against 4 construction stages, monitor burn charts, and download client-ready A4 PDF quotes.</p>
@@ -103,35 +175,39 @@
   </div>
 </section>
 
-<section class="max-w-7xl mx-auto px-6 py-14">
-  <div class="mb-8">
-    <p class="text-xs font-bold uppercase text-emerald-600">Why SiteLedger</p>
-    <h2 class="text-2xl sm:text-3xl font-extrabold">Built for Real Indian Site Execution</h2>
-  </div>
-  <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-    <div class="bg-white rounded-2xl border p-5 space-y-2">
-      <p class="font-mono text-xs font-bold text-emerald-600">STRUCTURAL SCALING</p>
-      <h3 class="font-bold text-sm">Floor-Aware Steel Intensity</h3>
-      <p class="text-xs text-slate-600 leading-relaxed">Steel consumption scales realistically from 3.5 kg/sq.ft (G+0) to 4.5 kg/sq.ft (G+4) instead of flat thumb rules.</p>
+<!-- WHY SITELEDGER -->
+<section class="bg-white border-t py-14">
+  <div class="max-w-7xl mx-auto px-6">
+    <div class="mb-8">
+      <p class="text-xs font-bold uppercase text-emerald-600">Why SiteLedger</p>
+      <h2 class="text-2xl sm:text-3xl font-extrabold">Built for Real Indian Site Execution</h2>
     </div>
-    <div class="bg-white rounded-2xl border p-5 space-y-2">
-      <p class="font-mono text-xs font-bold text-emerald-600">SMART AUDIT</p>
-      <h3 class="font-bold text-sm">Estimate Risk Checker</h3>
-      <p class="text-xs text-slate-600 leading-relaxed">Flags low profit margins, missing GST, or under-market material rates before you send a quote to a client.</p>
-    </div>
-    <div class="bg-white rounded-2xl border p-5 space-y-2">
-      <p class="font-mono text-xs font-bold text-emerald-600">COST CONTROL</p>
-      <h3 class="font-bold text-sm">Stage-wise Burn Analytics</h3>
-      <p class="text-xs text-slate-600 leading-relaxed">Visual Chart.js breakdown comparing allocated vs spent budgets across Foundation, RCC, Masonry, and Finishes.</p>
-    </div>
-    <div class="bg-white rounded-2xl border p-5 space-y-2">
-      <p class="font-mono text-xs font-bold text-emerald-600">SUSTAINABILITY</p>
-      <h3 class="font-bold text-sm">CO₂ &amp; Dead-Load Impact</h3>
-      <p class="text-xs text-slate-600 leading-relaxed">Quantifies embodied carbon reduction and ~60% wall dead-load savings when switching to AAC + PPC + Fe550D.</p>
+    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div class="bg-canvas rounded-2xl border p-5 space-y-2">
+        <p class="font-mono text-xs font-bold text-emerald-600">STRUCTURAL SCALING</p>
+        <h3 class="font-bold text-sm">Floor-Aware Steel Intensity</h3>
+        <p class="text-xs text-slate-600 leading-relaxed">Steel consumption scales realistically from 3.5 kg/sq.ft (G+0) to 4.5 kg/sq.ft (G+4) instead of flat thumb rules.</p>
+      </div>
+      <div class="bg-canvas rounded-2xl border p-5 space-y-2">
+        <p class="font-mono text-xs font-bold text-emerald-600">SMART AUDIT</p>
+        <h3 class="font-bold text-sm">Estimate Risk Checker</h3>
+        <p class="text-xs text-slate-600 leading-relaxed">Flags low profit margins, missing GST, or under-market material rates before you send a quote to a client.</p>
+      </div>
+      <div class="bg-canvas rounded-2xl border p-5 space-y-2">
+        <p class="font-mono text-xs font-bold text-emerald-600">COST CONTROL</p>
+        <h3 class="font-bold text-sm">Stage-wise Burn Analytics</h3>
+        <p class="text-xs text-slate-600 leading-relaxed">Visual Chart.js breakdown comparing allocated vs spent budgets across Foundation, RCC, Masonry, and Finishes.</p>
+      </div>
+      <div class="bg-canvas rounded-2xl border p-5 space-y-2">
+        <p class="font-mono text-xs font-bold text-emerald-600">SUSTAINABILITY</p>
+        <h3 class="font-bold text-sm">CO₂ &amp; Dead-Load Impact</h3>
+        <p class="text-xs text-slate-600 leading-relaxed">Quantifies embodied carbon reduction and ~60% wall dead-load savings when switching to AAC + PPC + Fe550D.</p>
+      </div>
     </div>
   </div>
 </section>
 
+<!-- METHODOLOGY & TRUST STRIP -->
 <section class="bg-ink text-white border-t border-slate-800">
   <div class="max-w-7xl mx-auto px-6 py-12 space-y-8">
     <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-8">
@@ -182,5 +258,83 @@
     document.getElementById('mini-open-btn').href = `/estimator?area=${area}&floors=${fl}&city=${mult}`;
   }
   miniCalc();
+
+  // Interactive Tour Player
+  let tourStep = 0, tourPlaying = true, tourTimer = null;
+  const TOUR_SCENES = [
+    {
+      url: 'siteledger.app/scanner',
+      cta: ['/scanner', 'Try AI Scanner Live →'],
+      html: `
+        <div class="relative rounded-xl border border-slate-800 bg-slate-900/70 p-4 overflow-hidden">
+          <div class="scan-line absolute left-0 right-0 h-0.5 bg-emerald-400 shadow-[0_0_12px_#34d399]"></div>
+          <div class="grid grid-cols-3 gap-2 text-[11px] font-mono">
+            <div class="col-span-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3 pulse-node">Living + Dining<br/><span class="text-emerald-300 font-bold">252 sq.ft</span></div>
+            <div class="rounded-lg border border-sky-500/40 bg-sky-500/10 p-3">Kitchen<br/><span class="text-sky-300 font-bold">90 sq.ft</span></div>
+            <div class="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3">Master Bed<br/><span class="text-emerald-300 font-bold">168 sq.ft</span></div>
+            <div class="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3">Bedroom 2<br/><span class="text-amber-300 font-bold">132 sq.ft</span></div>
+            <div class="rounded-lg border border-slate-700 bg-slate-800/60 p-3">Bath &amp; Stair<br/><span class="text-slate-300 font-bold">140 sq.ft</span></div>
+          </div>
+        </div>
+        <div class="flex justify-between items-center pt-4 text-xs">
+          <span class="text-emerald-400 font-mono font-bold">✓ Gemini Vision detected 1,500 sq.ft • G+1</span>
+          <span class="text-slate-400 font-mono">0.8s scan</span>
+        </div>`
+    },
+    {
+      url: 'siteledger.app/estimator',
+      cta: ['/estimator', 'Open DSR BOQ Optimizer →'],
+      html: `
+        <div class="space-y-3">
+          <div class="flex justify-between text-xs font-mono"><span class="text-slate-400">Standard (Red Brick + OPC + Fe500)</span><span class="text-slate-300">₹54,18,000</span></div>
+          <div class="h-3 bg-slate-800 rounded-full"><div class="h-full bg-slate-500 rounded-full" style="width:100%"></div></div>
+          <div class="flex justify-between text-xs font-mono"><span class="text-emerald-400 font-bold">Optimized (AAC + PPC + Fe550D)</span><span class="text-emerald-400 font-bold">₹49,54,000</span></div>
+          <div class="h-3 bg-slate-800 rounded-full"><div class="h-full bg-emerald-500 rounded-full transition-all duration-700" style="width:91%"></div></div>
+          <div class="grid grid-cols-2 gap-2 pt-2 text-[11px] font-mono">
+            <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-lg p-2.5 text-emerald-300">Saved: ₹4,64,000 (-8.6%)</div>
+            <div class="bg-sky-500/10 border border-sky-500/30 rounded-lg p-2.5 text-sky-300">Eco: -17.5 t CO₂ • -60% load</div>
+          </div>
+        </div>
+        <div class="pt-4 text-xs font-mono text-amber-300">✓ IS 1200 / CPWD DSR 2023 Audit Passed</div>`
+    },
+    {
+      url: 'siteledger.app/tracker',
+      cta: ['/tracker', 'Open Burn Tracker →'],
+      html: `
+        <div class="space-y-2.5 text-xs font-mono">
+          <div class="flex justify-between"><span>Foundation (20%)</span><span class="text-emerald-400">₹8.2L / ₹9.9L</span></div>
+          <div class="h-2.5 bg-slate-800 rounded-full"><div class="h-full bg-emerald-500 rounded-full" style="width:82%"></div></div>
+          <div class="flex justify-between"><span>RCC Frame (35%)</span><span class="text-emerald-400">₹14.1L / ₹17.3L</span></div>
+          <div class="h-2.5 bg-slate-800 rounded-full"><div class="h-full bg-emerald-500 rounded-full" style="width:81%"></div></div>
+          <div class="flex justify-between"><span>Masonry (22%)</span><span class="text-amber-400">₹9.8L / ₹10.8L</span></div>
+          <div class="h-2.5 bg-slate-800 rounded-full"><div class="h-full bg-amber-400 rounded-full" style="width:90%"></div></div>
+        </div>
+        <div class="flex justify-between items-center pt-4 text-xs">
+          <span class="text-emerald-400 font-mono">✓ Branded A4 PDF + BOQ Ready</span>
+          <span class="bg-white/10 px-2.5 py-1 rounded text-[11px] font-mono">SL-0001_quote.pdf</span>
+        </div>`
+    }
+  ];
+
+  function renderTour() {
+    const s = TOUR_SCENES[tourStep];
+    document.getElementById('tour-url').textContent = s.url;
+    document.getElementById('tour-stage').innerHTML = s.html;
+    document.getElementById('tour-progress').style.width = `${((tourStep + 1) / TOUR_SCENES.length) * 100}%`;
+    const cta = document.getElementById('tour-cta-link');
+    cta.href = s.cta[0]; cta.textContent = s.cta[1];
+    [0, 1, 2].forEach(i => {
+      const b = document.getElementById('tour-btn-' + i);
+      b.className = i === tourStep ? 'w-full text-left p-3.5 rounded-xl border-2 border-ink bg-slate-50 transition' : 'w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-slate-300 transition';
+    });
+  }
+  function setTourStep(i) { tourStep = i; renderTour(); }
+  function playTour(i) { tourStep = i; tourPlaying = true; document.getElementById('tour-play-btn').textContent = '⏸ Pause Tour'; renderTour(); }
+  function toggleTourPlay() {
+    tourPlaying = !tourPlaying;
+    document.getElementById('tour-play-btn').textContent = tourPlaying ? '⏸ Pause Tour' : '▶ Play Tour';
+  }
+  renderTour();
+  tourTimer = setInterval(() => { if (tourPlaying) { tourStep = (tourStep + 1) % TOUR_SCENES.length; renderTour(); } }, 3800);
 </script>
 {% endblock %}

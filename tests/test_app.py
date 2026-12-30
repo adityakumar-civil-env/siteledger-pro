@@ -70,6 +70,17 @@ class SiteLedgerTests(unittest.TestCase):
         sl.RAZORPAY_KEY_ID, sl.RAZORPAY_KEY_SECRET = "rzp_live_1", "sec_1"
         self.assertEqual(self.c1.post("/api/billing/verify", json={"mode": "demo"}).status_code, 400)
 
+    def test_ml_price_trends_and_burn_forecast(self):
+        tr = self.c1.get("/api/ml/price-trends?city=Kolkata&material=steel")
+        self.assertEqual(tr.status_code, 200)
+        self.assertEqual(len(tr.get_json()["labels"]), 12)
+        pid = self.c1.post("/api/projects", json={"name": "ML Test", "optimized_budget": 1000000}).get_json()["id"]
+        for amt in [20000, 22000, 21000, 250000]:
+            self.c1.post(f"/api/projects/{pid}/expenses", json={"stage": "Foundation", "material": "Steel", "amount": amt})
+        fc = self.c1.get(f"/api/projects/{pid}/ml-forecast").get_json()
+        self.assertGreater(fc["eac"], 0)
+        self.assertTrue(len(fc["anomalies"]) >= 1)
+
 
 if __name__ == "__main__":
     unittest.main()

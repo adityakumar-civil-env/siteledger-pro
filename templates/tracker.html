@@ -66,7 +66,9 @@
     list.innerHTML = projects.map(p => `<div onclick="activeProjectId=${p.id};expenseFilter='ALL';loadProjects()" class="cursor-pointer p-4 rounded-xl border ${p.id===activeProjectId?'border-ink bg-slate-900 text-white':'bg-white'}"><div class="flex justify-between font-bold text-sm"><span>${esc(p.name)}</span><span class="font-mono text-xs text-emerald-400">${Math.min(100,Math.round((p.total_spent/(p.optimized_budget||1))*100))}%</span></div><p class="text-[11px] font-mono mt-1 opacity-75">${formatINR(p.total_spent)} / ${formatINR(p.optimized_budget)}</p></div>`).join('');
 
     const p = projects.find(x => x.id === activeProjectId);
-    activeExpenses = await (await fetch(`/api/projects/${p.id}/expenses`)).json();
+    const [expRes, mlRes] = await Promise.all([fetch(`/api/projects/${p.id}/expenses`), fetch(`/api/projects/${p.id}/ml-forecast`)]);
+    activeExpenses = await expRes.json();
+    const ml = await mlRes.json();
     const spent = activeExpenses.reduce((s, e) => s + Number(e.amount), 0), rem = p.optimized_budget - spent;
     const stageSpent = Object.fromEntries(STAGES.map(s => [s, 0]));
     activeExpenses.forEach(e => { stageSpent[e.stage] = (stageSpent[e.stage] || 0) + Number(e.amount); });
@@ -81,6 +83,11 @@
         <div class="bg-slate-50 p-3.5 rounded-xl border"><p class="text-[11px] uppercase text-slate-400">${rem<0?'Overrun':'Remaining'}</p><p class="font-mono text-lg font-bold ${rem<0?'text-red-600':'text-emerald-600'}">${formatINR(Math.abs(rem))}</p></div>
       </div>
       <div class="bg-slate-50 p-4 rounded-xl border"><p class="text-xs font-bold text-slate-500 uppercase mb-2">Stage-wise Budget vs Actual Burn</p><div class="h-44"><canvas id="stage-chart"></canvas></div></div>
+      <div class="p-3.5 rounded-xl border ${ml.risk_level==='high'?'bg-red-50 border-red-200 text-red-900':ml.risk_level==='medium'?'bg-amber-50 border-amber-200 text-amber-900':'bg-emerald-50 border-emerald-200 text-emerald-900'} text-xs space-y-1">
+        <p class="font-bold uppercase text-[11px]">AI/ML Burn-Rate Forecast (CPI &amp; Z-Score Anomaly)</p>
+        <p class="font-medium">${esc(ml.summary)}</p>
+        ${(ml.anomalies||[]).map(a => `<p class="font-mono text-[11px]">⚠ Anomaly: <strong>${esc(a.material)}</strong> (${formatINR(a.amount)}, z=${a.z_score})</p>`).join('')}
+      </div>
       <form onsubmit="addExpense(event)" class="bg-slate-50 p-4 rounded-xl border grid sm:grid-cols-6 gap-2">
         <select id="exp-stage" class="rounded-lg border bg-white px-2 py-2 text-xs font-semibold"><option>Foundation</option><option>RCC Frame</option><option>Masonry</option><option>Finishes</option></select>
         <input id="exp-material" required placeholder="Material" class="rounded-lg border bg-white px-2 py-2 text-xs" />
