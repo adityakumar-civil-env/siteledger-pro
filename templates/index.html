@@ -27,6 +27,7 @@
         SiteLedger <span class="text-[10px] font-mono bg-emerald-600 text-white px-1.5 py-0.5 rounded font-bold">v6</span>
       </a>
       <nav class="hidden md:flex items-center gap-5 text-sm font-medium text-slate-600">
+        <a href="#how-it-works" class="hover:text-ink">How it works</a>
         <a href="#plan-upload" class="hover:text-ink">AI Scan</a>
         <a href="#rates" class="hover:text-ink">Rates</a>
         <a href="#workspace" class="hover:text-ink">DSR BOQ</a>
@@ -121,6 +122,36 @@
         <div class="flex gap-2">
           <button onclick="openSaveModal()" class="flex-1 bg-emerald-600 text-white text-xs font-bold py-2.5 rounded-xl hover:bg-emerald-700">Lock as Project Budget</button>
           <button onclick="copyOptimizerWhatsApp()" class="border border-slate-300 text-xs font-semibold px-4 rounded-xl hover:bg-slate-50">WhatsApp</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section id="how-it-works" class="bg-slate-50 border-t py-10">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+        <div>
+          <p class="text-xs font-bold uppercase text-emerald-600">How SiteLedger Works</p>
+          <h2 class="text-2xl font-extrabold">From Floor Plan to Site Control in 3 Steps</h2>
+        </div>
+        <p class="text-xs text-slate-500 max-w-md">Built for Indian contractors, civil engineers, and homeowners—no complex spreadsheets needed.</p>
+      </div>
+      <div class="grid md:grid-cols-3 gap-5">
+        <div class="bg-white rounded-2xl border p-5 space-y-2">
+          <span class="inline-block font-mono text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full">01 • INPUT OR SCAN</span>
+          <h3 class="font-bold text-base">Upload Plan or Set Area</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">Upload a floor plan (PDF, DXF, or photo) for AI room/area detection, or pick your city, floors (G+0 to G+4), and sq.ft area above.</p>
+        </div>
+        <div class="bg-white rounded-2xl border p-5 space-y-2">
+          <span class="inline-block font-mono text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full">02 • OPTIMIZE BOQ</span>
+          <h3 class="font-bold text-base">Compare Specs &amp; DSR Rates</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">Instantly see savings from AAC Blocks vs Red Bricks, PPC vs OPC, and Fe550D vs Fe500—mapped to IS 1200 &amp; CPWD DSR 2023 codes.</p>
+        </div>
+        <div class="bg-white rounded-2xl border p-5 space-y-2">
+          <span class="inline-block font-mono text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full">03 • CONTROL &amp; EXPORT</span>
+          <h3 class="font-bold text-base">Track Bills &amp; Send PDF Quote</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">Lock your project budget, log vendor expenses by stage with live burn charts, and download branded A4 PDF quotes for clients.</p>
         </div>
       </div>
     </div>
@@ -228,6 +259,110 @@
       </form>
     </div>
   </section>
+
+  <!-- METHODOLOGY & TRUST STRIP -->
+  <section class="bg-ink text-white border-t border-slate-800">
+    <div class="max-w-7xl mx-auto px-6 py-12 space-y-8">
+      <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-8">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Ready to optimize your next build?</h2>
+          <p class="text-sm text-slate-400 mt-1">Start with 2 free projects, or unlock unlimited projects &amp; branded quotes with Pro.</p>
+        </div>
+        <div class="flex flex-wrap gap-3">
+          <a href="#area-slider" class="bg-emerald-500 hover:bg-emerald-400 text-ink font-bold text-xs sm:text-sm px-5 py-3 rounded-xl">Start a Free Estimate</a>
+          <button onclick="upgradePro()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-semibold text-xs sm:text-sm px-5 py-3 rounded-xl">Go Pro ₹499/mo</button>
+        </div>
+      </div>
+      <div class="grid md:grid-cols-3 gap-8">
+        <div class="space-y-1.5">
+          <p class="font-mono text-[11px] uppercase tracking-widest text-slate-400">Measured</p>
+          <p class="text-sm text-slate-200 leading-relaxed">To the <strong class="text-white">IS 1200</strong> method of measurement, element by element across concrete, steel, masonry, and finishes.</p>
+        </div>
+        <div class="space-y-1.5">
+          <p class="font-mono text-[11px] uppercase tracking-widest text-slate-400">Rated</p>
+          <p class="text-sm text-slate-200 leading-relaxed">At your city's live market rates, calibrated with <strong class="text-white">CPWD DSR 2023</strong> benchmarks and custom local material prices.</p>
+        </div>
+        <div class="space-y-1.5">
+          <p class="font-mono text-[11px] uppercase tracking-widest text-slate-400">Ranged</p>
+          <p class="text-sm text-slate-200 leading-relaxed">Every estimate shows wastage buffers, stage-wise milestones, and a planning range of <strong class="text-white">-6% to +10%</strong>.</p>
+        </div>
+      </div>
+      <p class="text-xs text-slate-500 pt-2 border-t border-slate-800/80">Estimates are planning-grade. Confirm local material &amp; labour rates with suppliers before final tendering.</p>
+    </div>
+  </section>
+
+  <!-- PROFESSIONAL SAAS FOOTER -->
+  <footer class="bg-white border-t border-slate-200">
+    <div class="max-w-7xl mx-auto px-6 py-12">
+      <div class="grid grid-cols-2 md:grid-cols-6 gap-8">
+        <div class="col-span-2 space-y-3">
+          <a href="#" class="flex items-center gap-2 font-extrabold text-lg tracking-tight">
+            <span class="w-7 h-7 rounded-lg bg-ink text-white flex items-center justify-center">
+              <svg class="w-3.5 h-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 20h16M6 16V8M12 16V4M18 16v-6" stroke-linecap="round"/></svg>
+            </span>
+            SiteLedger <span class="text-[10px] font-mono bg-emerald-600 text-white px-1.5 py-0.5 rounded font-bold">v6</span>
+          </a>
+          <p class="text-xs text-slate-500 leading-relaxed max-w-xs">Construction estimating, BOQ optimization &amp; site expense control for contractors, civil engineers, and builders in India.</p>
+          <p class="text-xs font-mono text-slate-600"><a href="mailto:adityakumar841243@gmail.com" class="hover:text-ink">adityakumar841243@gmail.com</a></p>
+        </div>
+        <div class="space-y-2.5">
+          <p class="font-mono text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Platform</p>
+          <ul class="space-y-2 text-xs text-slate-600">
+            <li><a href="#workspace" class="hover:text-ink">BOQ Generator India</a></li>
+            <li><a href="#rates" class="hover:text-ink">Cost Optimizer</a></li>
+            <li><a href="#tracker" class="hover:text-ink">Expense &amp; Burn Tracker</a></li>
+            <li><a href="#tracker" class="hover:text-ink">Sample PDF Reports</a></li>
+          </ul>
+        </div>
+        <div class="space-y-2.5">
+          <p class="font-mono text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Free Tools</p>
+          <ul class="space-y-2 text-xs text-slate-600">
+            <li><a href="#plan-upload" class="hover:text-ink">AI Floor Plan Scanner</a></li>
+            <li><a href="#workspace" onclick="switchTab('purchase')" class="hover:text-ink">Material Purchase List</a></li>
+            <li><a href="#workspace" onclick="switchTab('timeline')" class="hover:text-ink">Construction Timeline</a></li>
+            <li><a href="#workspace" onclick="switchTab('boq')" class="hover:text-ink">CPWD DSR 2023 Guide</a></li>
+          </ul>
+        </div>
+        <div class="space-y-2.5">
+          <p class="font-mono text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Product</p>
+          <ul class="space-y-2 text-xs text-slate-600">
+            <li><a href="#how-it-works" class="hover:text-ink">How It Works</a></li>
+            <li><button onclick="upgradePro()" class="hover:text-ink text-left">Pricing (Free / Pro ₹499)</button></li>
+            <li><a href="#copilot" class="hover:text-ink">AI Copilot</a></li>
+            <li><button onclick="openInfoModal('faq')" class="hover:text-ink text-left">FAQ</button></li>
+          </ul>
+        </div>
+        <div class="space-y-2.5">
+          <p class="font-mono text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Company</p>
+          <ul class="space-y-2 text-xs text-slate-600">
+            <li><button onclick="openInfoModal('about')" class="hover:text-ink text-left">About</button></li>
+            <li><button onclick="openInfoModal('contact')" class="hover:text-ink text-left">Contact</button></li>
+            <li><button onclick="openInfoModal('terms')" class="hover:text-ink text-left">Terms</button></li>
+            <li><button onclick="openInfoModal('privacy')" class="hover:text-ink text-left">Privacy</button></li>
+          </ul>
+        </div>
+      </div>
+      <div class="mt-10 pt-6 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
+        <p class="font-mono">&copy; 2026 SiteLedger. Built for Indian Construction.</p>
+        <div class="flex items-center gap-5">
+          <a href="https://www.linkedin.com/in/aditya-kumar-757893339" target="_blank" rel="noopener noreferrer" class="hover:text-ink">LinkedIn</a>
+          <a href="mailto:adityakumar841243@gmail.com" class="hover:text-ink">Email</a>
+          <button onclick="openInfoModal('contact')" class="hover:text-ink">Contact Us</button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- INFO / FAQ / LEGAL MODAL -->
+  <div id="info-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border shadow-2xl max-w-lg w-full p-6 space-y-4">
+      <div class="flex justify-between items-center border-b pb-3">
+        <h3 id="info-title" class="text-lg font-bold">Info</h3>
+        <button onclick="document.getElementById('info-modal').classList.add('hidden')" class="text-xl text-slate-400">&times;</button>
+      </div>
+      <div id="info-body" class="text-xs text-slate-600 leading-relaxed space-y-2.5"></div>
+    </div>
+  </div>
 
   <!-- AUTH MODAL -->
   <div id="auth-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
@@ -560,6 +695,19 @@
       chat.scrollTop = chat.scrollHeight;
     }
     function copyOptimizerWhatsApp() { navigator.clipboard.writeText(`*SiteLedger v6 Quote*\nCity: ${lastCalc.city}\nArea: ${lastCalc.totalArea} sq.ft\nTotal: ${formatINR(lastCalc.optimized_budget)}\nSavings: ${formatINR(lastCalc.saving)}`).then(() => showToast('WhatsApp summary copied!')); }
+    function openInfoModal(type) {
+      const content = {
+        faq: ['Frequently Asked Questions', '<p><strong>1. How accurate are estimates?</strong><br/>Rates are calibrated to IS 1200 &amp; CPWD DSR 2023 with city multipliers (-6% to +10% planning range). You can override any material rate in the Calibration section.</p><p><strong>2. What is included in Free vs Pro?</strong><br/>Free lets you save up to 2 projects with full BOQ, burn charts, and PDF/CSV export. Pro (₹499/mo) unlocks unlimited projects.</p><p><strong>3. Does AI Plan Scan work without an API key?</strong><br/>Yes, PDF and DXF files are parsed locally; adding GEMINI_API_KEY enables Gemini 2.0 Flash Vision for floor plan images.</p>'],
+        about: ['About SiteLedger', '<p>SiteLedger helps Indian civil contractors, builders, and homeowners estimate construction costs accurately, compare material specs (AAC vs Brick, PPC vs OPC, Fe550D vs Fe500), and track real-time site expenses.</p>'],
+        contact: ['Contact Us', '<p>Email: <a href="mailto:adityakumar841243@gmail.com" class="font-semibold text-emerald-700 underline">adityakumar841243@gmail.com</a></p><p>LinkedIn: <a href="https://www.linkedin.com/in/aditya-kumar-757893339" target="_blank" rel="noopener noreferrer" class="font-semibold text-emerald-700 underline">linkedin.com/in/aditya-kumar-757893339</a></p><p>For enterprise/custom DSR rate calibration or team onboarding, reach out via email or LinkedIn.</p>'],
+        terms: ['Terms of Use', '<p>SiteLedger provides planning-grade construction estimates based on standard civil engineering thumb rules and CPWD DSR benchmarks. Always verify final quantities and local supplier quotes before signing construction contracts.</p>'],
+        privacy: ['Privacy Policy', '<p>Your saved projects and expense logs are scoped to your account (or private browser session for guests) and are never shared with third parties. Uploaded floor plans are processed in memory and not stored permanently.</p>']
+      };
+      const [t, b] = content[type] || content.about;
+      document.getElementById('info-title').textContent = t;
+      document.getElementById('info-body').innerHTML = b;
+      document.getElementById('info-modal').classList.remove('hidden');
+    }
     calculate(); checkAuth();
   </script>
 </body>
