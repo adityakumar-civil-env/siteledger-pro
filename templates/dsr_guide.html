@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}IS 1200 &amp; CPWD DSR 2023 Guide — SiteLedger v6{% endblock %}
+{% block content %}
+<section class="max-w-6xl mx-auto px-6 py-12 space-y-10">
+  <div class="flex flex-wrap justify-between items-end gap-4">
+    <div class="space-y-2 max-w-2xl">
+      <p class="text-xs font-bold uppercase text-emerald-600">Engineering Reference</p>
+      <h1 class="text-3xl font-extrabold">IS 1200 &amp; CPWD DSR 2023 Guide</h1>
+      <p class="text-sm text-slate-600">Every SiteLedger BOQ line item maps directly to Indian Standard methods of measurement (IS 1200) and CPWD Delhi Schedule of Rates (DSR 2023).</p>
+    </div>
+    <div class="flex gap-2">
+      <a href="/estimator?preset=house" class="bg-ink text-white text-xs font-bold px-4 py-2.5 rounded-xl">Open Sample G+1 House</a>
+      <a href="/estimator?preset=commercial" class="bg-white border border-slate-300 text-xs font-bold px-4 py-2.5 rounded-xl">Open Sample G+3 Building</a>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-2xl border overflow-hidden shadow-sm overflow-x-auto">
+    <table class="w-full text-sm text-left">
+      <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b">
+        <tr><th class="px-5 py-3">DSR / IS Code</th><th class="px-5 py-3">Work Element</th><th class="px-5 py-3">Measurement Basis</th><th class="px-5 py-3">Optimization Option</th></tr>
+      </thead>
+      <tbody class="divide-y text-xs">
+        <tr><td class="px-5 py-3.5 font-mono font-bold text-emerald-700">DSR 4.1 / IS 1200 P-2</td><td class="px-5 py-3.5 font-semibold">Cement Concrete (PPC / OPC 53)</td><td class="px-5 py-3.5 text-slate-600">0.42 bags / sq.ft (+3% wastage)</td><td class="px-5 py-3.5 text-slate-600">PPC reduces heat of hydration &amp; CO₂</td></tr>
+        <tr><td class="px-5 py-3.5 font-mono font-bold text-emerald-700">DSR 5.22A / IS 1786</td><td class="px-5 py-3.5 font-semibold">TMT Reinforcement Steel</td><td class="px-5 py-3.5 text-slate-600">3.5–4.5 kg / sq.ft by floors (+4% wastage)</td><td class="px-5 py-3.5 text-slate-600">Fe550D cuts steel weight by ~6% vs Fe500</td></tr>
+        <tr><td class="px-5 py-3.5 font-mono font-bold text-emerald-700">DSR 6.4 / IS 1200 P-3</td><td class="px-5 py-3.5 font-semibold">Masonry (AAC vs Red Bricks)</td><td class="px-5 py-3.5 text-slate-600">0.14 m³/sq.ft (AAC) or 8.5 nos/sq.ft (Brick)</td><td class="px-5 py-3.5 text-slate-600">AAC lowers wall dead-load by ~60%</td></tr>
+        <tr><td class="px-5 py-3.5 font-mono font-bold text-emerald-700">DSR 13.1 / IS 1200 P-12</td><td class="px-5 py-3.5 font-semibold">Cement Plaster &amp; River Sand</td><td class="px-5 py-3.5 text-slate-600">12mm (AAC) vs 18mm (Brick), +6% wastage</td><td class="px-5 py-3.5 text-slate-600">12mm plaster saves ~12% sand &amp; mortar</td></tr>
+        <tr><td class="px-5 py-3.5 font-mono font-bold text-emerald-700">DSR 4.2 / IS 383</td><td class="px-5 py-3.5 font-semibold">Coarse Aggregate (10/20mm)</td><td class="px-5 py-3.5 text-slate-600">1.35 cft / sq.ft (+5% wastage)</td><td class="px-5 py-3.5 text-slate-600">Graded 10/20mm aggregate for RCC</td></tr>
+        <tr><td class="px-5 py-3.5 font-mono font-bold text-emerald-700">DSR 11.41 / IS 1200 P-11</td><td class="px-5 py-3.5 font-semibold">Finishes (Tiles, Paint, Doors)</td><td class="px-5 py-3.5 text-slate-600">Per sq.ft built-up area</td><td class="px-5 py-3.5 text-slate-600">Calibrated to city market index</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,347 @@
+{% extends "base.html" %}
+{% block title %}Estimator &amp; DSR BOQ — SiteLedger v6{% endblock %}
+{% block content %}
+<section class="max-w-7xl mx-auto px-6 pt-8 pb-6">
+  <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+    <div>
+      <p class="text-xs font-bold uppercase text-emerald-600">IS 1200 / CPWD DSR 2023 Engine</p>
+      <h1 class="text-3xl font-extrabold">Cost Optimizer, Room Takeoff &amp; DSR BOQ</h1>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <button onclick="loadPreset('house')" class="text-xs font-semibold bg-white border border-slate-300 px-3 py-2 rounded-xl hover:bg-slate-50">Load G+1 House (1,500 sq.ft)</button>
+      <button onclick="loadPreset('commercial')" class="text-xs font-semibold bg-white border border-slate-300 px-3 py-2 rounded-xl hover:bg-slate-50">Load G+3 Building (3,200 sq.ft)</button>
+    </div>
+  </div>
+
+  <div class="grid lg:grid-cols-12 gap-6 items-start">
+    <!-- LEFT: INPUTS + ROOM TAKEOFF -->
+    <div class="lg:col-span-5 space-y-5">
+      <div class="bg-white rounded-2xl border p-5 space-y-4 shadow-sm">
+        <div class="flex items-center justify-between border-b pb-3">
+          <h2 class="text-base font-bold">Project Parameters</h2>
+          <div class="inline-flex bg-slate-100 p-1 rounded-xl">
+            <button id="mode-std-btn" onclick="setMode('standard')" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-600">Standard</button>
+            <button id="mode-opt-btn" onclick="setMode('optimized')" class="px-3 py-1 rounded-lg text-xs font-semibold bg-white text-ink shadow-sm">Optimized</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-semibold text-slate-600 block mb-1">City Profile</label>
+            <select id="city-select" onchange="calculate()" class="w-full rounded-lg border bg-slate-50 px-3 py-2 text-xs font-semibold">
+              <option value="1.00">Kolkata (Base)</option>
+              <option value="0.93">Midnapore / Tier-2 WB</option>
+              <option value="0.95">Patna / Ranchi</option>
+              <option value="1.10">Delhi NCR</option>
+              <option value="1.18">Mumbai / Pune</option>
+              <option value="1.12">Bengaluru / Hyderabad</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-600 block mb-1">Floors</label>
+            <div class="grid grid-cols-5 gap-1">
+              <button onclick="setFloors(1)" data-floor="1" class="floor-btn py-2 rounded-lg text-[11px] font-semibold border border-slate-200">G+0</button>
+              <button onclick="setFloors(2)" data-floor="2" class="floor-btn py-2 rounded-lg text-[11px] font-semibold border border-ink bg-ink text-white">G+1</button>
+              <button onclick="setFloors(3)" data-floor="3" class="floor-btn py-2 rounded-lg text-[11px] font-semibold border border-slate-200">G+2</button>
+              <button onclick="setFloors(4)" data-floor="4" class="floor-btn py-2 rounded-lg text-[11px] font-semibold border border-slate-200">G+3</button>
+              <button onclick="setFloors(5)" data-floor="5" class="floor-btn py-2 rounded-lg text-[11px] font-semibold border border-slate-200">G+4</button>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="flex justify-between mb-1"><label class="text-xs font-semibold">Built-up Area (per floor)</label><span id="area-label" class="font-mono font-bold text-xs bg-slate-100 px-2 py-0.5 rounded">1,500 sq.ft</span></div>
+          <input id="area-slider" type="range" min="800" max="5000" step="100" value="1500" oninput="calculate()" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer" />
+        </div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <div><label class="text-[11px] font-semibold text-slate-500 block mb-1">Margin %</label><input id="margin-pct" type="number" value="10" oninput="calculate()" class="w-full rounded-lg border bg-slate-50 px-2.5 py-1.5 text-xs font-mono font-bold" /></div>
+          <div><label class="text-[11px] font-semibold text-slate-500 block mb-1">Overhead %</label><input id="overhead-pct" type="number" value="8" oninput="calculate()" class="w-full rounded-lg border bg-slate-50 px-2.5 py-1.5 text-xs font-mono font-bold" /></div>
+          <div class="flex flex-col justify-end"><label class="inline-flex items-center gap-2 bg-slate-50 border rounded-lg px-2.5 py-1.5"><input id="gst-toggle" type="checkbox" checked onchange="calculate()" /><span class="text-xs font-semibold">18% GST</span></label></div>
+        </div>
+      </div>
+
+      <!-- ROOM-BY-ROOM TAKEOFF BUILDER -->
+      <div class="bg-white rounded-2xl border p-5 space-y-3 shadow-sm">
+        <div class="flex justify-between items-center">
+          <div><h3 class="text-sm font-bold">Room-by-Room Takeoff</h3><p class="text-[11px] text-slate-500">Auto-adds circulation (+18%) to set floor area</p></div>
+          <button onclick="applyRoomsToArea()" class="text-[11px] font-bold bg-emerald-600 text-white px-2.5 py-1.5 rounded-lg">Sync Area</button>
+        </div>
+        <form onsubmit="addRoom(event)" class="grid grid-cols-12 gap-2">
+          <input id="rm-name" required placeholder="Room (e.g. Bedroom)" class="col-span-5 rounded-lg border px-2.5 py-1.5 text-xs" />
+          <input id="rm-len" type="number" min="4" max="100" required placeholder="L (ft)" class="col-span-3 rounded-lg border px-2 py-1.5 text-xs font-mono" />
+          <input id="rm-wid" type="number" min="4" max="100" required placeholder="W (ft)" class="col-span-3 rounded-lg border px-2 py-1.5 text-xs font-mono" />
+          <button type="submit" class="col-span-1 bg-ink text-white rounded-lg text-xs font-bold">+</button>
+        </form>
+        <div id="rooms-list" class="space-y-1.5 max-h-40 overflow-y-auto text-xs"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: LIVE SUMMARY + RISK AUDIT + ECO IMPACT -->
+    <div class="lg:col-span-7 space-y-5">
+      <div class="bg-white rounded-2xl border p-6 space-y-4 shadow-sm">
+        <div class="bg-slate-50 rounded-xl p-4 border flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p class="text-[11px] font-semibold text-slate-500 uppercase">Client Grand Total</p>
+            <p id="total-cost" class="font-mono text-3xl sm:text-4xl font-bold mt-0.5">₹0</p>
+            <p id="rate-label" class="font-mono text-[11px] text-slate-500 mt-1"></p>
+            <p id="range-label" class="font-mono text-[11px] text-slate-500"></p>
+          </div>
+          <div id="saving-badge" class="text-right"></div>
+        </div>
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-[11px] font-mono text-slate-500"><span>Standard Baseline</span><span id="bar-std-txt">₹0</span></div>
+          <div class="h-2 bg-slate-200 rounded-full"><div class="h-full bg-slate-500 rounded-full" style="width:100%"></div></div>
+          <div class="flex justify-between text-[11px] font-mono text-emerald-700 font-semibold"><span>Optimized Estimate</span><span id="bar-opt-txt">₹0</span></div>
+          <div class="h-2 bg-slate-200 rounded-full"><div id="bar-opt-fill" class="h-full bg-emerald-500 rounded-full transition-all" style="width:91%"></div></div>
+        </div>
+        <div id="eco-card" class="bg-emerald-50/80 border border-emerald-200 rounded-xl p-3.5 flex items-center justify-between gap-4">
+          <p id="eco-summary" class="text-xs text-emerald-900 font-medium"></p>
+          <span id="eco-badge" class="font-mono text-xs font-bold bg-white text-emerald-700 border border-emerald-300 px-3 py-1 rounded-lg whitespace-nowrap">0 t CO₂</span>
+        </div>
+        <!-- SMART RISK AUDIT FLAGS -->
+        <div id="risk-audit" class="space-y-1.5"></div>
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button onclick="openSaveModal()" class="flex-1 bg-emerald-600 text-white text-xs font-bold py-3 rounded-xl hover:bg-emerald-700">Lock as Project Budget</button>
+          <button onclick="copyOptimizerWhatsApp()" class="border border-slate-300 text-xs font-semibold px-4 py-3 rounded-xl hover:bg-slate-50">Copy WhatsApp</button>
+          <a href="/tracker" class="border border-slate-300 text-xs font-semibold px-4 py-3 rounded-xl hover:bg-slate-50">Open Tracker →</a>
+        </div>
+      </div>
+
+      <!-- CUSTOM RATES & MATERIAL SPECS -->
+      <div id="rates" class="bg-white rounded-2xl border p-5 space-y-3 shadow-sm">
+        <div class="flex justify-between items-center"><h3 class="text-sm font-bold">Material Specs &amp; Market Rates</h3><button onclick="resetRates()" class="text-xs font-semibold text-slate-500 underline">Reset</button></div>
+        <div class="grid sm:grid-cols-4 gap-2.5">
+          <select id="spec-masonry-sel" onchange="calculate()" class="rounded-xl border bg-slate-50 px-3 py-2 text-xs font-semibold"><option value="aac" selected>AAC Blocks (DSR 6.4)</option><option value="brick">Red Bricks (DSR 6.1)</option></select>
+          <select id="spec-cement-sel" onchange="calculate()" class="rounded-xl border bg-slate-50 px-3 py-2 text-xs font-semibold"><option value="ppc" selected>PPC Grade (DSR 4.1)</option><option value="opc">OPC 53 (DSR 4.1)</option></select>
+          <select id="spec-steel-sel" onchange="calculate()" class="rounded-xl border bg-slate-50 px-3 py-2 text-xs font-semibold"><option value="fe550d" selected>Fe550D (DSR 5.22A)</option><option value="fe500">Fe500 (DSR 5.22)</option></select>
+          <select id="spec-plaster-sel" onchange="calculate()" class="rounded-xl border bg-slate-50 px-3 py-2 text-xs font-semibold"><option value="opt" selected>12mm Plaster (DSR 13.1)</option><option value="std">18mm Plaster (DSR 13.4)</option></select>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+          <div><label class="text-[11px] text-slate-500 block mb-1">Cement (₹/bag)</label><input id="rate-cement" type="number" value="400" oninput="calculate()" class="w-full rounded-lg border px-2.5 py-1.5 text-xs font-mono font-bold" /></div>
+          <div><label class="text-[11px] text-slate-500 block mb-1">Steel (₹/kg)</label><input id="rate-steel" type="number" value="69" oninput="calculate()" class="w-full rounded-lg border px-2.5 py-1.5 text-xs font-mono font-bold" /></div>
+          <div><label class="text-[11px] text-slate-500 block mb-1">Sand (₹/cft)</label><input id="rate-sand" type="number" value="78" oninput="calculate()" class="w-full rounded-lg border px-2.5 py-1.5 text-xs font-mono font-bold" /></div>
+          <div><label class="text-[11px] text-slate-500 block mb-1">Aggregate (₹/cft)</label><input id="rate-agg" type="number" value="85" oninput="calculate()" class="w-full rounded-lg border px-2.5 py-1.5 text-xs font-mono font-bold" /></div>
+          <div><label class="text-[11px] text-slate-500 block mb-1">Labour (₹/day)</label><input id="rate-labour" type="number" value="750" oninput="calculate()" class="w-full rounded-lg border px-2.5 py-1.5 text-xs font-mono font-bold" /></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- WORKSPACE (IS 1200 / CPWD DSR BOQ + TIMELINE) -->
+<section id="workspace" class="max-w-7xl mx-auto px-6 py-8">
+  <div class="flex flex-wrap justify-between items-center gap-4 mb-4">
+    <h2 class="text-2xl font-extrabold">IS 1200 / CPWD DSR 2023 BOQ &amp; Reports</h2>
+    <div class="inline-flex flex-wrap bg-slate-200/70 p-1 rounded-xl text-xs font-bold">
+      <button onclick="switchTab('boq')" id="tab-boq" class="ws-tab px-4 py-2 rounded-lg bg-white shadow-sm">DSR BOQ</button>
+      <button onclick="switchTab('purchase')" id="tab-purchase" class="ws-tab px-4 py-2 rounded-lg text-slate-600">Purchase List</button>
+      <button onclick="switchTab('labour')" id="tab-labour" class="ws-tab px-4 py-2 rounded-lg text-slate-600">Labour</button>
+      <button onclick="switchTab('payments')" id="tab-payments" class="ws-tab px-4 py-2 rounded-lg text-slate-600">Payments</button>
+      <button onclick="switchTab('timeline')" id="tab-timeline" class="ws-tab px-4 py-2 rounded-lg text-slate-600">Timeline</button>
+    </div>
+  </div>
+  <div class="bg-white rounded-2xl border overflow-hidden shadow-sm">
+    <div id="panel-boq" class="ws-panel overflow-x-auto">
+      <table class="w-full text-sm text-left">
+        <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b"><tr><th class="px-4 py-3">DSR / IS Code</th><th class="px-4 py-3">Item Description</th><th class="px-4 py-3">Qty</th><th class="px-4 py-3 text-right">Standard</th><th class="px-4 py-3 text-right">Selected</th><th class="px-4 py-3 text-right">Savings</th></tr></thead>
+        <tbody id="boq-body" class="divide-y"></tbody>
+        <tfoot id="boq-foot" class="bg-slate-900 text-white font-mono text-sm"></tfoot>
+      </table>
+    </div>
+    <div id="panel-purchase" class="ws-panel hidden p-6 overflow-x-auto"><table class="w-full text-sm text-left"><thead class="bg-slate-50 text-xs uppercase border-b"><tr><th class="px-4 py-3">Material</th><th class="px-4 py-3">Net Qty</th><th class="px-4 py-3">Wastage</th><th class="px-4 py-3 text-right">Order Qty</th></tr></thead><tbody id="purchase-body" class="divide-y"></tbody></table></div>
+    <div id="panel-labour" class="ws-panel hidden p-6"><div id="labour-content" class="grid sm:grid-cols-3 gap-4"></div></div>
+    <div id="panel-payments" class="ws-panel hidden p-6"><div id="payments-content" class="space-y-3"></div></div>
+    <div id="panel-timeline" class="ws-panel hidden p-6"><div id="timeline-content" class="space-y-4"></div></div>
+  </div>
+</section>
+
+<!-- COPILOT -->
+<section class="max-w-7xl mx-auto px-6 pb-12">
+  <div class="bg-slate-900 text-white rounded-3xl p-6 sm:p-8">
+    <div class="flex justify-between items-center mb-4">
+      <div><p class="text-xs font-bold uppercase text-emerald-400">Gemini 2.0 Flash</p><h2 class="text-xl font-extrabold">SiteLedger AI Copilot</h2></div>
+      <span id="ai-mode-badge" class="text-[11px] font-mono bg-slate-800 px-3 py-1 rounded-full text-emerald-400">Checking...</span>
+    </div>
+    <div class="flex flex-wrap gap-2 mb-3">
+      <button type="button" onclick="askPreset('Compare AAC Blocks vs Red Bricks for cost & dead load')" class="text-[11px] bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 rounded-full">AAC vs Red Brick?</button>
+      <button type="button" onclick="askPreset('Explain the CPWD DSR & IS 1200 codes used here')" class="text-[11px] bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 rounded-full">Explain DSR codes</button>
+      <button type="button" onclick="askPreset('What is the estimated construction timeline?')" class="text-[11px] bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 rounded-full">Timeline estimate?</button>
+    </div>
+    <div id="copilot-chat" class="bg-slate-950/60 border border-slate-800 rounded-2xl p-4 h-36 overflow-y-auto space-y-2.5 text-sm mb-3">
+      <div class="text-slate-300"><strong class="text-emerald-400">Copilot:</strong> Ask about IS 1200 / DSR codes, savings, custom rates, or timeline.</div>
+    </div>
+    <form onsubmit="sendCopilot(event)" class="flex gap-2">
+      <input id="copilot-input" placeholder="Ask anything..." class="flex-1 rounded-xl bg-slate-800 border border-slate-700 px-4 py-2.5 text-sm text-white" />
+      <button type="submit" class="bg-emerald-500 text-ink font-bold text-sm px-6 py-2.5 rounded-xl">Ask</button>
+    </form>
+  </div>
+</section>
+
+<!-- SAVE MODAL -->
+<div id="save-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl border shadow-2xl max-w-md w-full p-6 space-y-4">
+    <div class="flex justify-between"><h3 class="text-lg font-bold">Lock Project Budget</h3><button onclick="document.getElementById('save-modal').classList.add('hidden')" class="text-xl text-slate-400">&times;</button></div>
+    <input id="modal-project-name" placeholder="Project Name" class="w-full rounded-lg border px-3 py-2 text-sm" />
+    <input id="modal-company-name" placeholder="Company / Contractor Name" class="w-full rounded-lg border px-3 py-2 text-sm" />
+    <div id="modal-summary" class="bg-slate-50 rounded-xl p-3 text-xs font-mono"></div>
+    <div class="flex justify-end gap-2"><button onclick="document.getElementById('save-modal').classList.add('hidden')" class="px-4 py-2 text-xs">Cancel</button><button onclick="saveProject()" class="px-4 py-2 text-xs font-bold bg-ink text-white rounded-lg">Save &amp; Open Tracker</button></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let currentFloors = 2, lastCalc = {}, rooms = [
+    { name: 'Living + Dining', l: 18, w: 14 },
+    { name: 'Master Bedroom', l: 14, w: 12 },
+    { name: 'Bedroom 2', l: 12, w: 11 },
+    { name: 'Kitchen', l: 10, w: 9 },
+    { name: '2 Bathrooms', l: 12, w: 6 }
+  ];
+  const STAGES = ['Foundation', 'RCC Frame', 'Masonry', 'Finishes'], STAGE_ALLOC = { Foundation: 0.20, 'RCC Frame': 0.35, Masonry: 0.22, Finishes: 0.23 };
+
+  window.onAuthReady = data => { document.getElementById('ai-mode-badge').textContent = data.has_ai ? 'Gemini 2.0 Flash Live' : 'Local Engine'; };
+
+  function renderRooms() {
+    const net = rooms.reduce((s, r) => s + r.l * r.w, 0);
+    const gross = Math.round((net * 1.18) / 100) * 100;
+    document.getElementById('rooms-list').innerHTML = rooms.map((r, i) => `
+      <div class="flex justify-between items-center bg-slate-50 border rounded-lg px-2.5 py-1.5">
+        <span><strong>${esc(r.name)}</strong> (${r.l}×${r.w} ft)</span>
+        <span class="font-mono">${r.l*r.w} sq.ft <button onclick="rooms.splice(${i},1);renderRooms()" class="text-red-500 ml-2">&times;</button></span>
+      </div>`).join('') + `<div class="text-[11px] font-mono text-emerald-700 font-bold pt-1">Net: ${net} sq.ft • Gross (+18% walls/circulation): ~${gross} sq.ft</div>`;
+  }
+  function addRoom(e) {
+    e.preventDefault();
+    rooms.push({ name: document.getElementById('rm-name').value.trim(), l: Number(document.getElementById('rm-len').value), w: Number(document.getElementById('rm-wid').value) });
+    document.getElementById('rm-name').value = '';
+    renderRooms();
+  }
+  function applyRoomsToArea() {
+    const net = rooms.reduce((s, r) => s + r.l * r.w, 0);
+    const gross = Math.max(800, Math.min(5000, Math.round((net * 1.18) / 100) * 100));
+    document.getElementById('area-slider').value = gross;
+    calculate();
+    showToast(`Synced area to ${gross.toLocaleString('en-IN')} sq.ft/floor`);
+  }
+
+  function switchTab(n) {
+    document.querySelectorAll('.ws-panel').forEach(p => p.classList.add('hidden'));
+    document.getElementById('panel-' + n).classList.remove('hidden');
+    document.querySelectorAll('.ws-tab').forEach(b => b.className = 'ws-tab px-4 py-2 rounded-lg text-slate-600');
+    document.getElementById('tab-' + n).className = 'ws-tab px-4 py-2 rounded-lg bg-white shadow-sm';
+  }
+  function resetRates() { ['rate-cement','rate-steel','rate-sand','rate-agg','rate-labour'].forEach((id, i) => document.getElementById(id).value = [400,69,78,85,750][i]); calculate(); }
+  function setMode(m) {
+    document.getElementById('spec-masonry-sel').value = m === 'standard' ? 'brick' : 'aac';
+    document.getElementById('spec-cement-sel').value = m === 'standard' ? 'opc' : 'ppc';
+    document.getElementById('spec-steel-sel').value = m === 'standard' ? 'fe500' : 'fe550d';
+    document.getElementById('spec-plaster-sel').value = m === 'standard' ? 'std' : 'opt';
+    document.getElementById('mode-std-btn').className = m === 'standard' ? 'px-3 py-1 rounded-lg text-xs font-semibold bg-white text-ink shadow-sm' : 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-600';
+    document.getElementById('mode-opt-btn').className = m === 'optimized' ? 'px-3 py-1 rounded-lg text-xs font-semibold bg-white text-ink shadow-sm' : 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-600';
+    calculate();
+  }
+  function setFloors(fl) {
+    currentFloors = fl;
+    document.querySelectorAll('.floor-btn').forEach(b => b.className = Number(b.dataset.floor) === fl ? 'floor-btn py-2 rounded-lg text-[11px] font-semibold border border-ink bg-ink text-white' : 'floor-btn py-2 rounded-lg text-[11px] font-semibold border border-slate-200');
+    calculate();
+  }
+  function loadPreset(type) {
+    if (type === 'house') { document.getElementById('area-slider').value = 1500; setFloors(2); document.getElementById('city-select').value = '1.00'; setMode('optimized'); }
+    else { document.getElementById('area-slider').value = 3200; setFloors(4); document.getElementById('city-select').value = '1.10'; setMode('optimized'); }
+    showToast(`Loaded ${type === 'house' ? 'G+1 House' : 'G+3 Building'} preset`);
+  }
+
+  function calculate() {
+    const areaPerFloor = Number(document.getElementById('area-slider').value), totalArea = areaPerFloor * currentFloors;
+    const citySel = document.getElementById('city-select'), cityMult = Number(citySel.value), cityName = citySel.options[citySel.selectedIndex].text.split(' (')[0];
+    const marginPct = Number(document.getElementById('margin-pct').value || 0), overheadPct = Number(document.getElementById('overhead-pct').value || 0), gstEnabled = document.getElementById('gst-toggle').checked;
+    const rC = Number(document.getElementById('rate-cement').value||400), rS = Number(document.getElementById('rate-steel').value||69), rSd = Number(document.getElementById('rate-sand').value||78), rA = Number(document.getElementById('rate-agg').value||85), rL = Number(document.getElementById('rate-labour').value||750);
+    const masonry = document.getElementById('spec-masonry-sel').value, cement = document.getElementById('spec-cement-sel').value, steel = document.getElementById('spec-steel-sel').value, plaster = document.getElementById('spec-plaster-sel').value;
+    document.getElementById('area-label').textContent = areaPerFloor.toLocaleString('en-IN') + ' sq.ft';
+
+    const steelFactor = 3.5 + (currentFloors - 1) * 0.25;
+    const cBags = Math.round(totalArea * 0.42), sKgStd = totalArea * steelFactor, sKgSel = sKgStd * (steel === 'fe550d' ? 0.94 : 1), sdStd = Math.round(totalArea * 1.8), sdSel = Math.round(sdStd * (plaster === 'opt' ? 0.88 : 1)), agg = Math.round(totalArea * 1.35);
+    const items = [
+      { code: 'DSR 4.1 / IS 1200 P-2', name: cement === 'ppc' ? 'Cement Concrete (PPC)' : 'Cement Concrete (OPC 53)', qty: `${cBags} bags`, std: cBags * rC * 1.08 * cityMult, sel: cBags * rC * (cement === 'ppc' ? 0.97 : 1.08) * cityMult },
+      { code: steel === 'fe550d' ? 'DSR 5.22A / IS 1786' : 'DSR 5.22 / IS 1786', name: steel === 'fe550d' ? `TMT Steel Fe550D (${steelFactor.toFixed(2)} kg/sft)` : `TMT Steel Fe500 (${steelFactor.toFixed(2)} kg/sft)`, qty: `${(sKgSel/1000).toFixed(2)} t`, std: sKgStd * rS * cityMult, sel: sKgSel * rS * cityMult },
+      { code: masonry === 'aac' ? 'DSR 6.4 / IS 1200 P-3' : 'DSR 6.1 / IS 1200 P-3', name: masonry === 'aac' ? 'Masonry (AAC Blocks)' : 'Masonry (Red Bricks)', qty: masonry === 'aac' ? `${Math.round(totalArea*0.14)} m³` : `${Math.round(totalArea*8.5)} nos`, std: totalArea * 245 * cityMult, sel: totalArea * (masonry === 'aac' ? 205 : 245) * cityMult },
+      { code: plaster === 'opt' ? 'DSR 13.1 / IS 1200 P-12' : 'DSR 13.4 / IS 1200 P-12', name: plaster === 'opt' ? 'Sand & Plaster (12mm)' : 'Sand & Plaster (18mm)', qty: `${sdSel} cft`, std: sdStd * rSd * cityMult, sel: sdSel * rSd * cityMult },
+      { code: 'DSR 4.2 / IS 383', name: 'Coarse Aggregate (10/20mm)', qty: `${agg} cft`, std: agg * rA * cityMult, sel: agg * rA * cityMult },
+      { code: 'DSR 11.41 / IS 1200 P-11', name: 'Finishing (Tiles, Paint, Doors)', qty: `${totalArea} sq.ft`, std: totalArea * 410 * cityMult, sel: totalArea * 405 * cityMult },
+      { code: 'CPWD MEP / LAB-01', name: 'MEP Services & Labour', qty: 'Lump sum', std: totalArea * rL * 0.58 * cityMult, sel: totalArea * rL * 0.55 * cityMult },
+    ];
+    const stdBase = items.reduce((s,i)=>s+i.std,0), selBase = items.reduce((s,i)=>s+i.sel,0);
+    const grandTotal = selBase * (1 + (marginPct + overheadPct)/100) * (gstEnabled ? 1.18 : 1);
+    const stdGrand = stdBase * (1 + (marginPct + overheadPct)/100) * (gstEnabled ? 1.18 : 1);
+    const saving = Math.max(0, stdGrand - grandTotal), savingPct = stdGrand > 0 ? ((saving / stdGrand)*100).toFixed(1) : '0.0';
+
+    const co2SavedKg = Math.round((masonry === 'aac' ? totalArea * 4.2 : 0) + (cement === 'ppc' ? cBags * 9.5 : 0) + (steel === 'fe550d' ? (sKgStd - sKgSel) * 1.8 : 0));
+    document.getElementById('eco-badge').textContent = `-${(co2SavedKg/1000).toFixed(1)} t CO₂`;
+    document.getElementById('eco-summary').textContent = co2SavedKg > 0 ? `Cuts ~${(co2SavedKg/1000).toFixed(1)} tonnes CO₂ & lowers wall dead-load by ${masonry==='aac'?'~60%':'0%'}.` : 'Switch to AAC or PPC to unlock CO₂ & dead-load savings.';
+
+    // Smart Risk Audit Flags
+    const flags = [];
+    if (marginPct < 6) flags.push('Low contractor margin (<6%) — high risk of profit erosion.');
+    if (!gstEnabled) flags.push('18% GST excluded — clearly mention tax exclusion in client quote.');
+    if (rS < 62) flags.push(`Steel rate (₹${rS}/kg) is below typical market range (₹64–₹76/kg).`);
+    if (rC < 350) flags.push(`Cement rate (₹${rC}/bag) is below typical market range (₹370–₹440/bag).`);
+    document.getElementById('risk-audit').innerHTML = flags.length
+      ? flags.map(f => `<div class="text-[11px] bg-amber-50 border border-amber-200 text-amber-800 px-3 py-1.5 rounded-lg font-medium">⚠ ${esc(f)}</div>`).join('')
+      : `<div class="text-[11px] bg-emerald-50 border border-emerald-200 text-emerald-800 px-3 py-1.5 rounded-lg font-medium">✓ Audit Passed: Margin, GST, and market rates are within healthy planning bounds.</div>`;
+
+    document.getElementById('total-cost').textContent = formatINR(grandTotal);
+    document.getElementById('rate-label').textContent = `${formatINR(grandTotal/totalArea)} / sq.ft • ${totalArea.toLocaleString('en-IN')} sq.ft (G+${currentFloors-1})`;
+    document.getElementById('range-label').textContent = `Planning range (-6% to +10%): ${formatINR(grandTotal*0.94)} – ${formatINR(grandTotal*1.10)}`;
+    document.getElementById('saving-badge').innerHTML = saving > 0 ? `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 font-mono text-xs font-bold">-${savingPct}% Saved</span><p class="font-mono text-sm font-bold text-emerald-600 mt-1">${formatINR(saving)}</p>` : `<span class="px-2.5 py-1 rounded-full bg-slate-200 text-xs font-bold">Baseline</span>`;
+    document.getElementById('bar-std-txt').textContent = formatINR(stdGrand);
+    document.getElementById('bar-opt-txt').textContent = formatINR(grandTotal);
+    document.getElementById('bar-opt-fill').style.width = `${Math.max(10, Math.min(100, (grandTotal/(stdGrand||1))*100)).toFixed(1)}%`;
+
+    document.getElementById('boq-body').innerHTML = items.map(i => `<tr><td class="px-4 py-3 font-mono text-[11px] text-emerald-700 font-bold whitespace-nowrap">${i.code}</td><td class="px-4 py-3 font-semibold">${i.name}</td><td class="px-4 py-3 font-mono text-xs text-slate-500">${i.qty}</td><td class="px-4 py-3 text-right font-mono text-slate-500">${formatINR(i.std)}</td><td class="px-4 py-3 text-right font-mono font-semibold">${formatINR(i.sel)}</td><td class="px-4 py-3 text-right font-mono font-bold text-emerald-600">${i.std-i.sel>0?'-'+formatINR(i.std-i.sel):'—'}</td></tr>`).join('');
+    document.getElementById('boq-foot').innerHTML = `<tr><td class="px-4 py-3 font-sans font-bold" colspan="4">Grand Total (Margin ${marginPct}%, OH ${overheadPct}%, GST ${gstEnabled?'18%':'0%'})</td><td class="px-4 py-3 text-right text-emerald-400 font-bold" colspan="2">${formatINR(grandTotal)}</td></tr>`;
+    document.getElementById('purchase-body').innerHTML = [['Cement', cBags+' bags', '+3%', Math.round(cBags*1.03)+' bags'], ['TMT Steel', (sKgSel/1000).toFixed(2)+' t', '+4%', ((sKgSel*1.04)/1000).toFixed(2)+' t'], ['Sand', sdSel+' cft', '+6%', Math.round(sdSel*1.06)+' cft'], ['Aggregate', agg+' cft', '+5%', Math.round(agg*1.05)+' cft']].map(r=>`<tr><td class="px-4 py-3 font-semibold">${r[0]}</td><td class="px-4 py-3 font-mono text-xs">${r[1]}</td><td class="px-4 py-3 font-mono text-xs text-amber-600 font-bold">${r[2]}</td><td class="px-4 py-3 text-right font-mono font-bold">${r[3]}</td></tr>`).join('');
+    const sk = Math.round(totalArea*0.35), usk = Math.round(totalArea*0.6);
+    document.getElementById('labour-content').innerHTML = `<div class="p-4 rounded-xl bg-slate-50 border"><p class="text-xs font-bold text-slate-400">Skilled</p><p class="font-mono text-2xl font-bold">${sk} days</p></div><div class="p-4 rounded-xl bg-slate-50 border"><p class="text-xs font-bold text-slate-400">Unskilled</p><p class="font-mono text-2xl font-bold">${usk} days</p></div><div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200"><p class="text-xs font-bold text-emerald-700">Est. Cost</p><p class="font-mono text-2xl font-bold text-emerald-700">${formatINR((sk*rL+usk*480)*cityMult)}</p></div>`;
+    document.getElementById('payments-content').innerHTML = STAGES.map((st, i) => `<div class="flex justify-between p-4 rounded-xl bg-slate-50 border"><div><p class="text-xs text-slate-400 font-mono">Milestone 0${i+1}</p><p class="font-bold">${st} (${Math.round(STAGE_ALLOC[st]*100)}%)</p></div><p class="font-mono font-bold text-lg">${formatINR(grandTotal*STAGE_ALLOC[st])}</p></div>`).join('');
+
+    const wFound = 5 + currentFloors, wRcc = 4 + currentFloors * 3, wMas = 3 + currentFloors * 2, wFin = 5 + currentFloors * 2, totalW = wFound + wRcc + wMas + wFin;
+    const tl = [
+      { name: 'Foundation & Plinth', w: wFound, start: 0, color: 'bg-slate-700' },
+      { name: `RCC Frame (G+${currentFloors-1})`, w: wRcc, start: wFound, color: 'bg-emerald-600' },
+      { name: 'Masonry & MEP Rough-in', w: wMas, start: wFound + wRcc, color: 'bg-amber-500' },
+      { name: 'Plaster, Flooring & Paint', w: wFin, start: wFound + wRcc + wMas, color: 'bg-sky-600' },
+    ];
+    document.getElementById('timeline-content').innerHTML = `<div class="flex justify-between items-center"><p class="text-xs text-slate-500">Estimated schedule for <strong>G+${currentFloors-1}</strong> (${totalArea.toLocaleString('en-IN')} sq.ft)</p><span class="font-mono text-xs font-bold bg-slate-100 px-3 py-1 rounded-full">Total: ~${totalW} weeks (${(totalW/4.3).toFixed(1)} months)</span></div>` +
+      tl.map(t => `<div class="space-y-1"><div class="flex justify-between text-xs"><span class="font-semibold">${t.name}</span><span class="font-mono text-slate-500">Wk ${t.start+1}–${t.start+t.w} (${t.w}w)</span></div><div class="h-3 bg-slate-100 rounded-full relative overflow-hidden"><div class="h-full ${t.color} rounded-full absolute" style="left:${(t.start/totalW)*100}%;width:${(t.w/totalW)*100}%"></div></div></div>`).join('');
+
+    lastCalc = { city: cityName, area_per_floor: areaPerFloor, floors: currentFloors, totalArea, standard_budget: Math.round(stdGrand), optimized_budget: Math.round(grandTotal), grand_total: Math.round(grandTotal), saving: Math.round(saving), savingPct, margin_pct: marginPct, overhead_pct: overheadPct, gst_enabled: gstEnabled, masonry_spec: masonry==='aac'?'AAC Blocks':'Red Bricks', cement_spec: cement==='ppc'?'PPC Grade':'OPC 53', steel_spec: steel==='fe550d'?'Fe550D':'Fe500', plaster_spec: plaster==='opt'?'12mm Optimized':'18mm Thick', custom_rates: { cement:rC, steel:rS, sand:rSd, agg:rA, labour:rL } };
+  }
+
+  function openSaveModal() { document.getElementById('modal-company-name').value = currentUser?.company_name || ''; document.getElementById('modal-summary').textContent = `${lastCalc.city} • ${lastCalc.totalArea} sq.ft • ${formatINR(lastCalc.optimized_budget)}`; document.getElementById('save-modal').classList.remove('hidden'); }
+  async function saveProject() {
+    const name = document.getElementById('modal-project-name').value.trim(); if (!name) return showToast('Enter name');
+    const res = await fetch('/api/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...lastCalc, name, company_name: document.getElementById('modal-company-name').value.trim() }) });
+    if (res.ok) { window.location.href = '/tracker'; }
+    else { const d = await res.json(); showToast(d.error || 'Failed to save'); if (d.upgrade_required) { document.getElementById('save-modal').classList.add('hidden'); upgradePro(); } }
+  }
+  function askPreset(q) { document.getElementById('copilot-input').value = q; sendCopilot(new Event('submit')); }
+  async function sendCopilot(e) {
+    e.preventDefault();
+    const input = document.getElementById('copilot-input'); const q = input.value.trim(); if (!q) return; input.value = '';
+    const chat = document.getElementById('copilot-chat');
+    chat.innerHTML += `<div class="text-right"><span class="inline-block bg-emerald-600 text-white px-3 py-1.5 rounded-xl text-xs">${esc(q)}</span></div>`;
+    const d = await (await fetch('/api/copilot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q, calc: lastCalc }) })).json();
+    chat.innerHTML += `<div class="text-slate-200"><strong class="text-emerald-400">Copilot:</strong> ${esc(d.answer).replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')}</div>`;
+    chat.scrollTop = chat.scrollHeight;
+  }
+  function copyOptimizerWhatsApp() { navigator.clipboard.writeText(`*SiteLedger v6 Quote*\nCity: ${lastCalc.city}\nArea: ${lastCalc.totalArea} sq.ft\nTotal: ${formatINR(lastCalc.optimized_budget)}\nSavings: ${formatINR(lastCalc.saving)}`).then(() => showToast('WhatsApp summary copied!')); }
+
+  // Apply URL query params
+  const qp = new URLSearchParams(window.location.search);
+  if (qp.get('area')) document.getElementById('area-slider').value = Math.max(800, Math.min(5000, Number(qp.get('area'))));
+  if (qp.get('city')) document.getElementById('city-select').value = qp.get('city');
+  if (qp.get('floors')) currentFloors = Math.max(1, Math.min(5, Number(qp.get('floors'))));
+  if (qp.get('preset')) loadPreset(qp.get('preset'));
+  if (qp.get('tab')) switchTab(qp.get('tab'));
+  renderRooms(); setFloors(currentFloors);
+</script>
+{% endblock %}

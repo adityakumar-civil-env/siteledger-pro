@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Site Control &amp; Burn Tracker — SiteLedger v6{% endblock %}
+{% block head_extra %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>{% endblock %}
+{% block content %}
+<section class="max-w-7xl mx-auto px-6 py-10 space-y-6">
+  <div class="flex flex-wrap justify-between items-end gap-4">
+    <div>
+      <p class="text-xs font-bold uppercase text-emerald-600">PostgreSQL / SQLite Ledger</p>
+      <h1 class="text-3xl font-extrabold">Projects, Burn Analytics &amp; Branded PDF</h1>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <a href="/estimator" class="bg-ink text-white text-xs font-semibold px-4 py-2.5 rounded-xl">+ New Project</a>
+      <button onclick="exportPDF()" class="bg-emerald-600 text-white text-xs font-semibold px-4 py-2.5 rounded-xl">Download PDF</button>
+      <button onclick="exportCSV()" class="border border-slate-300 bg-white text-xs font-semibold px-4 py-2.5 rounded-xl">Export CSV</button>
+    </div>
+  </div>
+
+  <div class="grid lg:grid-cols-12 gap-6">
+    <div class="lg:col-span-4 space-y-3">
+      <div class="flex justify-between text-xs font-bold uppercase text-slate-400"><span>Saved Projects</span><span id="project-count">0</span></div>
+      <div id="projects-list" class="space-y-3"></div>
+    </div>
+    <div class="lg:col-span-8">
+      <div id="tracker-panel" class="bg-white rounded-2xl border p-6 space-y-5 shadow-sm"></div>
+    </div>
+  </div>
+</section>
+
+<!-- EDIT EXPENSE MODAL -->
+<div id="edit-exp-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl border shadow-2xl max-w-md w-full p-6 space-y-4">
+    <div class="flex justify-between"><h3 class="text-lg font-bold">Edit Expense</h3><button onclick="document.getElementById('edit-exp-modal').classList.add('hidden')" class="text-xl text-slate-400">&times;</button></div>
+    <form onsubmit="submitEditExpense(event)" class="space-y-3">
+      <input id="edit-exp-id" type="hidden" />
+      <select id="edit-exp-stage" class="w-full rounded-lg border px-3 py-2 text-sm font-semibold"><option>Foundation</option><option>RCC Frame</option><option>Masonry</option><option>Finishes</option></select>
+      <input id="edit-exp-material" required placeholder="Material" class="w-full rounded-lg border px-3 py-2 text-sm" />
+      <div class="grid grid-cols-2 gap-2">
+        <input id="edit-exp-qty" placeholder="Qty" class="w-full rounded-lg border px-3 py-2 text-sm" />
+        <input id="edit-exp-vendor" placeholder="Vendor" class="w-full rounded-lg border px-3 py-2 text-sm" />
+      </div>
+      <input id="edit-exp-amount" type="number" min="1" required placeholder="₹ Amount" class="w-full rounded-lg border px-3 py-2 text-sm font-mono" />
+      <div class="flex justify-end gap-2"><button type="button" onclick="document.getElementById('edit-exp-modal').classList.add('hidden')" class="px-4 py-2 text-xs">Cancel</button><button type="submit" class="px-4 py-2 text-xs font-bold bg-ink text-white rounded-lg">Update Bill</button></div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let projects = [], activeProjectId = null, activeExpenses = [], stageChart = null, expenseFilter = 'ALL';
+  const STAGES = ['Foundation', 'RCC Frame', 'Masonry', 'Finishes'], STAGE_ALLOC = { Foundation: 0.20, 'RCC Frame': 0.35, Masonry: 0.22, Finishes: 0.23 };
+
+  window.onAuthReady = () => loadProjects();
+
+  async function loadProjects() {
+    projects = await (await fetch('/api/projects')).json();
+    const isPro = currentUser && currentUser.plan === 'pro';
+    document.getElementById('project-count').textContent = isPro ? `${projects.length} (Pro)` : `${projects.length}/2 Free`;
+    const list = document.getElementById('projects-list');
+    if (!projects.length) {
+      list.innerHTML = `<div class="p-5 rounded-xl border border-dashed text-sm text-slate-500 text-center bg-white">No projects yet.</div>`;
+      document.getElementById('tracker-panel').innerHTML = `<div class="py-12 text-center space-y-3"><p class="text-sm text-slate-500">Create an estimate first to track site expenses &amp; download PDF quotes.</p><a href="/estimator" class="inline-block bg-ink text-white text-xs font-bold px-4 py-2.5 rounded-xl">Go to Estimator →</a></div>`;
+      activeProjectId = null; return;
+    }
+    if (!activeProjectId || !projects.find(p => p.id === activeProjectId)) activeProjectId = projects[0].id;
+    list.innerHTML = projects.map(p => `<div onclick="activeProjectId=${p.id};expenseFilter='ALL';loadProjects()" class="cursor-pointer p-4 rounded-xl border ${p.id===activeProjectId?'border-ink bg-slate-900 text-white':'bg-white'}"><div class="flex justify-between font-bold text-sm"><span>${esc(p.name)}</span><span class="font-mono text-xs text-emerald-400">${Math.min(100,Math.round((p.total_spent/(p.optimized_budget||1))*100))}%</span></div><p class="text-[11px] font-mono mt-1 opacity-75">${formatINR(p.total_spent)} / ${formatINR(p.optimized_budget)}</p></div>`).join('');
+
+    const p = projects.find(x => x.id === activeProjectId);
+    activeExpenses = await (await fetch(`/api/projects/${p.id}/expenses`)).json();
+    const spent = activeExpenses.reduce((s, e) => s + Number(e.amount), 0), rem = p.optimized_budget - spent;
+    const stageSpent = Object.fromEntries(STAGES.map(s => [s, 0]));
+    activeExpenses.forEach(e => { stageSpent[e.stage] = (stageSpent[e.stage] || 0) + Number(e.amount); });
+    const filtered = expenseFilter === 'ALL' ? activeExpenses : activeExpenses.filter(e => e.stage === expenseFilter);
+    const rows = filtered.length ? filtered.map(e => `<tr class="border-b text-xs"><td class="py-2 font-mono text-slate-500">${esc(e.expense_date)}</td><td class="py-2 font-semibold">${esc(e.stage)}</td><td class="py-2">${esc(e.material)} ${e.quantity?`(${esc(e.quantity)})`:''} ${e.vendor?`<span class="text-slate-400">• ${esc(e.vendor)}</span>`:''}</td><td class="py-2 text-right font-mono font-bold">${formatINR(e.amount)}</td><td class="py-2 text-right space-x-2"><button onclick="openEditExpense(${e.id})" class="text-sky-600 font-semibold">Edit</button><button onclick="deleteExpense(${e.id})" class="text-red-500">Delete</button></td></tr>`).join('') : `<tr><td colspan="5" class="py-4 text-center text-xs text-slate-400">No expenses logged yet.</td></tr>`;
+
+    document.getElementById('tracker-panel').innerHTML = `
+      <div class="flex justify-between border-b pb-3"><div><h3 class="text-xl font-extrabold">${esc(p.name)}</h3><p class="text-xs text-slate-500">${esc(p.city)} • ${esc(p.masonry_spec)}, ${esc(p.cement_spec)}, ${esc(p.steel_spec)}</p></div><div class="flex gap-3 items-center"><button onclick="renameProject(${p.id})" class="text-xs text-slate-600 font-semibold hover:text-ink">Rename</button><button onclick="deleteProject(${p.id})" class="text-xs text-red-600 font-semibold">Delete</button></div></div>
+      <div class="grid sm:grid-cols-3 gap-3">
+        <div class="bg-slate-50 p-3.5 rounded-xl border"><p class="text-[11px] uppercase text-slate-400">Budget</p><p class="font-mono text-lg font-bold">${formatINR(p.optimized_budget)}</p></div>
+        <div class="bg-slate-50 p-3.5 rounded-xl border"><p class="text-[11px] uppercase text-slate-400">Spent</p><p class="font-mono text-lg font-bold">${formatINR(spent)}</p></div>
+        <div class="bg-slate-50 p-3.5 rounded-xl border"><p class="text-[11px] uppercase text-slate-400">${rem<0?'Overrun':'Remaining'}</p><p class="font-mono text-lg font-bold ${rem<0?'text-red-600':'text-emerald-600'}">${formatINR(Math.abs(rem))}</p></div>
+      </div>
+      <div class="bg-slate-50 p-4 rounded-xl border"><p class="text-xs font-bold text-slate-500 uppercase mb-2">Stage-wise Budget vs Actual Burn</p><div class="h-44"><canvas id="stage-chart"></canvas></div></div>
+      <form onsubmit="addExpense(event)" class="bg-slate-50 p-4 rounded-xl border grid sm:grid-cols-6 gap-2">
+        <select id="exp-stage" class="rounded-lg border bg-white px-2 py-2 text-xs font-semibold"><option>Foundation</option><option>RCC Frame</option><option>Masonry</option><option>Finishes</option></select>
+        <input id="exp-material" required placeholder="Material" class="rounded-lg border bg-white px-2 py-2 text-xs" />
+        <input id="exp-qty" placeholder="Qty" class="rounded-lg border bg-white px-2 py-2 text-xs" />
+        <input id="exp-vendor" placeholder="Vendor" class="rounded-lg border bg-white px-2 py-2 text-xs" />
+        <input id="exp-amount" type="number" min="1" required placeholder="₹ Amount" class="rounded-lg border bg-white px-2 py-2 text-xs font-mono" />
+        <button type="submit" class="bg-ink text-white text-xs font-bold rounded-lg px-3 py-2">+ Add Bill</button>
+      </form>
+      <div class="space-y-2">
+        <div class="flex justify-between items-center"><span class="text-xs font-bold text-slate-500 uppercase">Expense Ledger</span><select onchange="expenseFilter=this.value;loadProjects()" class="text-xs border rounded-lg px-2 py-1"><option value="ALL" ${expenseFilter==='ALL'?'selected':''}>All Stages</option>${STAGES.map(s=>`<option value="${s}" ${expenseFilter===s?'selected':''}>${s}</option>`).join('')}</select></div>
+        <div class="overflow-x-auto"><table class="w-full text-left">${rows}</table></div>
+      </div>
+    `;
+
+    if (window.Chart) {
+      if (stageChart) stageChart.destroy();
+      stageChart = new Chart(document.getElementById('stage-chart'), {
+        type: 'bar',
+        data: {
+          labels: STAGES,
+          datasets: [
+            { label: 'Allocated', data: STAGES.map(s => Math.round(p.optimized_budget * STAGE_ALLOC[s])), backgroundColor: '#CBD5E1', borderRadius: 6 },
+            { label: 'Spent', data: STAGES.map(s => Math.round(stageSpent[s] || 0)), backgroundColor: STAGES.map(s => (stageSpent[s] || 0) > p.optimized_budget * STAGE_ALLOC[s] ? '#EF4444' : '#10B981'), borderRadius: 6 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { boxWidth: 10, font: { size: 11 } } } }, scales: { y: { ticks: { callback: v => '₹' + (v/100000).toFixed(1) + 'L', font: { size: 10 } } }, x: { ticks: { font: { size: 11 } } } } }
+      });
+    }
+  }
+
+  async function addExpense(e) { e.preventDefault(); await fetch(`/api/projects/${activeProjectId}/expenses`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stage: document.getElementById('exp-stage').value, material: document.getElementById('exp-material').value.trim(), quantity: document.getElementById('exp-qty').value.trim(), vendor: document.getElementById('exp-vendor').value.trim(), amount: Number(document.getElementById('exp-amount').value) }) }); loadProjects(); }
+  function openEditExpense(id) {
+    const e = activeExpenses.find(x => x.id === id); if (!e) return;
+    document.getElementById('edit-exp-id').value = e.id;
+    document.getElementById('edit-exp-stage').value = e.stage;
+    document.getElementById('edit-exp-material').value = e.material;
+    document.getElementById('edit-exp-qty').value = e.quantity || '';
+    document.getElementById('edit-exp-vendor').value = e.vendor || '';
+    document.getElementById('edit-exp-amount').value = e.amount;
+    document.getElementById('edit-exp-modal').classList.remove('hidden');
+  }
+  async function submitEditExpense(ev) {
+    ev.preventDefault();
+    const id = document.getElementById('edit-exp-id').value;
+    const res = await fetch(`/api/expenses/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stage: document.getElementById('edit-exp-stage').value, material: document.getElementById('edit-exp-material').value.trim(), quantity: document.getElementById('edit-exp-qty').value.trim(), vendor: document.getElementById('edit-exp-vendor').value.trim(), amount: Number(document.getElementById('edit-exp-amount').value) }) });
+    if (res.ok) { document.getElementById('edit-exp-modal').classList.add('hidden'); showToast('Expense updated!'); loadProjects(); }
+  }
+  async function renameProject(id) {
+    const p = projects.find(x => x.id === id); if (!p) return;
+    const name = prompt('New project name:', p.name); if (!name || !name.trim()) return;
+    const res = await fetch(`/api/projects/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name.trim(), company_name: p.company_name || '' }) });
+    if (res.ok) { showToast('Project renamed!'); loadProjects(); }
+  }
+  async function deleteExpense(id) { await fetch(`/api/expenses/${id}`, { method: 'DELETE' }); loadProjects(); }
+  async function deleteProject(id) { if (!confirm('Delete project?')) return; await fetch(`/api/projects/${id}`, { method: 'DELETE' }); activeProjectId = null; loadProjects(); }
+  function exportCSV() { if (!activeProjectId) return showToast('Select a project'); window.location.href = `/api/projects/${activeProjectId}/export/csv`; }
+  function exportPDF() { if (!activeProjectId) return showToast('Select a project'); window.location.href = `/api/projects/${activeProjectId}/export/pdf`; }
+</script>
+{% endblock %}

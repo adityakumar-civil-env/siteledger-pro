@@ -274,9 +274,11 @@ def compute_project_boq(project):
     is_ppc = "ppc" in (project.get("cement_spec") or "").lower()
     is_fe550d = "550" in (project.get("steel_spec") or "").lower()
     is_opt_plaster = "12" in (project.get("plaster_spec") or "").lower()
+    floors = max(1, int(project.get("floors") or 1))
+    steel_factor = 3.5 + (floors - 1) * 0.25
 
     c_bags = round(total_area * 0.42)
-    s_kg_std = total_area * 3.8
+    s_kg_std = total_area * steel_factor
     s_kg_sel = s_kg_std * (0.94 if is_fe550d else 1.0)
     sd_sel = round(total_area * 1.8 * (0.88 if is_opt_plaster else 1.0))
     agg = round(total_area * 1.35)
@@ -295,7 +297,43 @@ def compute_project_boq(project):
 @app.route("/")
 def home():
     get_guest_id(create=True)
-    return render_template("index.html")
+    return render_template("home.html", active_page="home")
+
+
+@app.route("/estimator")
+def estimator_page():
+    get_guest_id(create=True)
+    return render_template("estimator.html", active_page="estimator")
+
+
+@app.route("/scanner")
+def scanner_page():
+    get_guest_id(create=True)
+    return render_template("scanner.html", active_page="scanner")
+
+
+@app.route("/tracker")
+def tracker_page():
+    get_guest_id(create=True)
+    return render_template("tracker.html", active_page="tracker")
+
+
+@app.route("/pricing")
+def pricing_page():
+    get_guest_id(create=True)
+    return render_template("pricing.html", active_page="pricing")
+
+
+@app.route("/dsr-guide")
+def dsr_guide_page():
+    get_guest_id(create=True)
+    return render_template("dsr_guide.html", active_page="dsr-guide")
+
+
+@app.route("/<any(faq, about, contact, terms, privacy):page>")
+def info_page(page):
+    get_guest_id(create=True)
+    return render_template("info.html", active_page=page, info_type=page)
 
 
 @app.route("/health")

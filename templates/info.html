@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ info_type|upper }} — SiteLedger v6{% endblock %}
+{% block content %}
+<section class="max-w-3xl mx-auto px-6 py-14 space-y-6">
+  {% if info_type == 'faq' %}
+    <p class="text-xs font-bold uppercase text-emerald-600">Help Center</p>
+    <h1 class="text-3xl font-extrabold">Frequently Asked Questions</h1>
+    <div class="space-y-4">
+      <div class="bg-white rounded-2xl border p-5"><h3 class="font-bold text-sm">1. How accurate are SiteLedger estimates?</h3><p class="text-xs text-slate-600 mt-1.5 leading-relaxed">Estimates follow IS 1200 measurement rules and CPWD DSR 2023 benchmarks with floor-aware steel scaling (3.5–4.5 kg/sq.ft) and a transparent -6% to +10% planning range. You can override every material rate.</p></div>
+      <div class="bg-white rounded-2xl border p-5"><h3 class="font-bold text-sm">2. How is SiteLedger different from static calculators?</h3><p class="text-xs text-slate-600 mt-1.5 leading-relaxed">Besides room-by-room takeoff and BOQ generation, SiteLedger tracks actual site expenses against 4 stages with live Chart.js burn analytics and risk audit flags.</p></div>
+      <div class="bg-white rounded-2xl border p-5"><h3 class="font-bold text-sm">3. What is included in Free vs Pro?</h3><p class="text-xs text-slate-600 mt-1.5 leading-relaxed">Free includes up to 2 saved projects with full BOQ, burn charts, and PDF/CSV export. Pro (₹499/mo) unlocks unlimited projects.</p></div>
+    </div>
+  {% elif info_type == 'about' %}
+    <p class="text-xs font-bold uppercase text-emerald-600">About</p>
+    <h1 class="text-3xl font-extrabold">Built for Indian Civil Engineers &amp; Contractors</h1>
+    <div class="bg-white rounded-2xl border p-6 space-y-3 text-sm text-slate-600 leading-relaxed">
+      <p>SiteLedger v6 replaces scattered Excel sheets with one unified construction intelligence platform—combining IS 1200 / CPWD DSR 2023 estimation, material &amp; CO₂ optimization, AI floor plan scanning, and real-time site expense control.</p>
+      <p>Created by <strong>Aditya Kumar</strong> (<a href="https://www.linkedin.com/in/aditya-kumar-757893339" target="_blank" rel="noopener noreferrer" class="text-emerald-700 underline">LinkedIn</a>).</p>
+    </div>
+  {% elif info_type == 'contact' %}
+    <p class="text-xs font-bold uppercase text-emerald-600">Contact</p>
+    <h1 class="text-3xl font-extrabold">Get in Touch</h1>
+    <div class="bg-white rounded-2xl border p-6 space-y-3 text-sm text-slate-600">
+      <p>Email: <a href="mailto:adityakumar841243@gmail.com" class="font-semibold text-emerald-700 underline">adityakumar841243@gmail.com</a></p>
+      <p>LinkedIn: <a href="https://www.linkedin.com/in/aditya-kumar-757893339" target="_blank" rel="noopener noreferrer" class="font-semibold text-emerald-700 underline">linkedin.com/in/aditya-kumar-757893339</a></p>
+      <p class="text-xs text-slate-500 pt-2">For custom DSR rate calibration, team onboarding, or feedback, drop an email anytime.</p>
+    </div>
+  {% elif info_type == 'terms' %}
+    <p class="text-xs font-bold uppercase text-emerald-600">Legal</p>
+    <h1 class="text-3xl font-extrabold">Terms of Use</h1>
+    <div class="bg-white rounded-2xl border p-6 text-sm text-slate-600 leading-relaxed">SiteLedger provides planning-grade construction estimates based on IS 1200 methods and CPWD DSR benchmarks. Always verify final quantities and local supplier quotes before signing construction contracts or tendering.</div>
+  {% else %}
+    <p class="text-xs font-bold uppercase text-emerald-600">Legal</p>
+    <h1 class="text-3xl font-extrabold">Privacy Policy</h1>
+    <div class="bg-white rounded-2xl border p-6 text-sm text-slate-600 leading-relaxed">Your saved projects and expense logs are isolated to your account (or private browser session for guests) and are never shared with third parties. Uploaded floor plans are processed in memory and not stored permanently.</div>
+  {% endif %}
+</section>
+{% endblock %}

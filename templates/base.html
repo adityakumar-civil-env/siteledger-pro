@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}SiteLedger v6 — IS 1200 / CPWD DSR Estimator &amp; Site Control{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  {% block head_extra %}{% endblock %}
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = { theme: { extend: { fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'], mono: ['"JetBrains Mono"', 'monospace'] }, colors: { canvas: '#F8FAFC', ink: '#0F172A' } } } };
+  </script>
+  <style>
+    input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; height: 18px; width: 18px; border-radius: 9999px; background: #0f172a; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(15,23,42,.3); cursor: pointer; }
+  </style>
+</head>
+<body class="bg-canvas text-ink font-sans antialiased min-h-screen flex flex-col">
+  <div id="toast" class="fixed bottom-6 right-6 z-50 hidden bg-ink text-white text-sm px-4 py-3 rounded-xl shadow-xl"></div>
+
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+      <a href="/" class="flex items-center gap-2.5 font-extrabold text-xl tracking-tight">
+        <span class="w-8 h-8 rounded-lg bg-ink text-white flex items-center justify-center">
+          <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 20h16M6 16V8M12 16V4M18 16v-6" stroke-linecap="round"/></svg>
+        </span>
+        SiteLedger <span class="text-[10px] font-mono bg-emerald-600 text-white px-1.5 py-0.5 rounded font-bold">v6</span>
+      </a>
+      <nav class="hidden md:flex items-center gap-5 text-sm font-medium">
+        <a href="/estimator" class="{{ 'text-ink font-bold' if active_page=='estimator' else 'text-slate-600 hover:text-ink' }}">Estimator &amp; BOQ</a>
+        <a href="/scanner" class="{{ 'text-ink font-bold' if active_page=='scanner' else 'text-slate-600 hover:text-ink' }}">AI Plan Scan</a>
+        <a href="/tracker" class="{{ 'text-ink font-bold' if active_page=='tracker' else 'text-slate-600 hover:text-ink' }}">Site Tracker</a>
+        <a href="/dsr-guide" class="{{ 'text-ink font-bold' if active_page=='dsr-guide' else 'text-slate-600 hover:text-ink' }}">DSR Guide</a>
+        <a href="/pricing" class="{{ 'text-ink font-bold' if active_page=='pricing' else 'text-slate-600 hover:text-ink' }}">Pricing</a>
+      </nav>
+      <div class="flex items-center gap-2">
+        <span id="db-badge" class="hidden lg:inline text-[10px] font-mono px-2 py-1 rounded bg-slate-100 text-slate-600">DB: ...</span>
+        <div id="auth-area" class="flex items-center gap-2"></div>
+        <button onclick="upgradePro()" class="hidden sm:inline text-xs font-bold bg-amber-500 text-white px-3 py-2 rounded-lg hover:bg-amber-600">Go Pro ₹499</button>
+        <a href="/estimator" class="text-xs font-semibold bg-ink text-white px-3.5 py-2 rounded-lg hover:bg-slate-800">Start Estimate</a>
+      </div>
+    </div>
+    <div class="md:hidden border-t border-slate-100 px-6 py-2 flex gap-4 overflow-x-auto text-xs font-semibold text-slate-600">
+      <a href="/estimator" class="whitespace-nowrap">Estimator</a>
+      <a href="/scanner" class="whitespace-nowrap">AI Scan</a>
+      <a href="/tracker" class="whitespace-nowrap">Tracker</a>
+      <a href="/dsr-guide" class="whitespace-nowrap">DSR Guide</a>
+      <a href="/pricing" class="whitespace-nowrap">Pricing</a>
+    </div>
+  </header>
+
+  <main class="flex-1">{% block content %}{% endblock %}</main>
+
+  <footer class="bg-white border-t border-slate-200">
+    <div class="max-w-7xl mx-auto px-6 py-12">
+      <div class="grid grid-cols-2 md:grid-cols-6 gap-8">
+        <div class="col-span-2 space-y-3">
+          <a href="/" class="flex items-center gap-2 font-extrabold text-lg tracking-tight">
+            <span class="w-7 h-7 rounded-lg bg-ink text-white flex items-center justify-center">
+              <svg class="w-3.5 h-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 20h16M6 16V8M12 16V4M18 16v-6" stroke-linecap="round"/></svg>
+            </span>
+            SiteLedger <span class="text-[10px] font-mono bg-emerald-600 text-white px-1.5 py-0.5 rounded font-bold">v6</span>
+          </a>
+          <p class="text-xs text-slate-500 leading-relaxed max-w-xs">Construction estimating, BOQ optimization &amp; site expense control for contractors, civil engineers, and builders in India.</p>
+          <p class="text-xs font-mono text-slate-600"><a href="mailto:adityakumar841243@gmail.com" class="hover:text-ink">adityakumar841243@gmail.com</a></p>
+        </div>
+        <div class="space-y-2.5">
+          <p class="font-mono text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Platform</p>
+          <ul class="space-y-2 text-xs text-slate-600">
+            <li><a href="/estimator" class="hover:text-ink">BOQ Generator India</a></li>
+            <li><a href="/estimator#rates" class="hover:text-ink">Cost Optimizer</a></li>
+            <li><a href="/tracker" class="hover:text-ink">Expense &amp; Burn Tracker</a></li>
+            <li><a href="/dsr-guide" class="hover:text-ink">Sample BOQ Reports</a></li>
+          </ul>
+        </div>
+        <div class="space-y-2.5">
+          <p class="font-mono text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Free Tools</p>
+          <ul class="space-y-2 text-xs text-slate-600">
+            <li><a href="/scanner" class="hover:text-ink">AI Floor Plan Scanner</a></li>
+            <li><a href="/estimator?preset=house" class="hover:text-ink">House Cost Calculator</a></li>
+            <li><a href="/estimator?tab=purchase" class="hover:text-ink">Material Purchase List</a></li>
+            <li><a href="/dsr-guide" class="hover:text-ink">CPWD DSR 2023 Guide</a></li>
+          </ul>
+        </div>
+        <div class="space-y-2.5">
+          <p class="font-mono text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Product</p>
+          <ul class="space-y-2 text-xs text-slate-600">
+            <li><a href="/#how-it-works" class="hover:text-ink">How It Works</a></li>
+            <li><a href="/pricing" class="hover:text-ink">Pricing (Free / Pro ₹499)</a></li>
+            <li><a href="/faq" class="hover:text-ink">FAQ</a></li>
+            <li><a href="/estimator?preset=commercial" class="hover:text-ink">Try Demo</a></li>
+          </ul>
+        </div>
+        <div class="space-y-2.5">
+          <p class="font-mono text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Company</p>
+          <ul class="space-y-2 text-xs text-slate-600">
+            <li><a href="/about" class="hover:text-ink">About</a></li>
+            <li><a href="/contact" class="hover:text-ink">Contact</a></li>
+            <li><a href="/terms" class="hover:text-ink">Terms</a></li>
+            <li><a href="/privacy" class="hover:text-ink">Privacy</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="mt-10 pt-6 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
+        <p class="font-mono">&copy; 2026 SiteLedger. Built for Indian Construction.</p>
+        <div class="flex items-center gap-5">
+          <a href="https://www.linkedin.com/in/aditya-kumar-757893339" target="_blank" rel="noopener noreferrer" class="hover:text-ink">LinkedIn</a>
+          <a href="mailto:adityakumar841243@gmail.com" class="hover:text-ink">Email</a>
+          <a href="/contact" class="hover:text-ink">Contact Us</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- AUTH MODAL -->
+  <div id="auth-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border shadow-2xl max-w-sm w-full p-6 space-y-4">
+      <div class="flex justify-between"><h3 id="auth-title" class="text-lg font-bold">Sign In</h3><button onclick="document.getElementById('auth-modal').classList.add('hidden')" class="text-xl text-slate-400">&times;</button></div>
+      <form onsubmit="submitAuth(event)" class="space-y-3">
+        <input id="auth-name" placeholder="Full Name" class="hidden w-full rounded-lg border px-3 py-2 text-sm" />
+        <input id="auth-company" placeholder="Firm Name (for PDF)" class="hidden w-full rounded-lg border px-3 py-2 text-sm" />
+        <input id="auth-email" type="email" required placeholder="Email" class="w-full rounded-lg border px-3 py-2 text-sm" />
+        <input id="auth-token" placeholder="Reset Code (from Forgot Password)" class="hidden w-full rounded-lg border px-3 py-2 text-sm font-mono uppercase" />
+        <input id="auth-password" type="password" placeholder="Password (min 6 chars)" class="w-full rounded-lg border px-3 py-2 text-sm" />
+        <button id="auth-submit-btn" type="submit" class="w-full bg-ink text-white font-bold text-sm py-2.5 rounded-xl">Sign In</button>
+      </form>
+      <div id="auth-msg" class="hidden text-xs bg-emerald-50 text-emerald-800 border border-emerald-200 p-2.5 rounded-lg"></div>
+      <div class="flex justify-between text-xs">
+        <button onclick="openAuthModal(authMode==='login'?'register':'login')" class="font-semibold text-emerald-600" id="auth-switch-btn">Sign Up</button>
+        <button onclick="openAuthModal('forgot')" class="text-slate-500 hover:text-ink">Forgot password?</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentUser = null, authMode = 'login';
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const formatINR = n => '₹' + Math.round(n).toLocaleString('en-IN');
+    const showToast = m => { const t = document.getElementById('toast'); t.textContent = m; t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 3000); };
+
+    async function checkAuth() {
+      const data = await (await fetch('/api/auth/me')).json();
+      currentUser = data.user;
+      document.getElementById('db-badge').textContent = `DB: ${data.db.toUpperCase()}`;
+      document.getElementById('auth-area').innerHTML = currentUser
+        ? `<span class="hidden sm:inline text-xs font-semibold text-slate-600">${esc(currentUser.name.split(' ')[0])} <span class="px-1.5 py-0.5 rounded text-[10px] ${currentUser.plan==='pro'?'bg-amber-100 text-amber-700':'bg-slate-100'}">${esc((currentUser.plan||'free').toUpperCase())}</span></span><button onclick="logout()" class="text-xs font-semibold text-red-600">Logout</button>`
+        : `<button onclick="openAuthModal('login')" class="text-xs font-semibold px-2.5 py-1.5">Sign In</button><button onclick="openAuthModal('register')" class="text-xs font-semibold bg-emerald-600 text-white px-3 py-2 rounded-lg">Sign Up</button>`;
+      if (window.onAuthReady) window.onAuthReady(data);
+    }
+
+    function openAuthModal(mode) {
+      authMode = mode;
+      document.getElementById('auth-msg').classList.add('hidden');
+      const titles = { login: 'Sign In', register: 'Create Account', forgot: 'Forgot Password', reset: 'Reset Password' };
+      document.getElementById('auth-title').textContent = titles[mode];
+      document.getElementById('auth-name').classList.toggle('hidden', mode !== 'register');
+      document.getElementById('auth-company').classList.toggle('hidden', mode !== 'register');
+      document.getElementById('auth-token').classList.toggle('hidden', mode !== 'reset');
+      document.getElementById('auth-password').classList.toggle('hidden', mode === 'forgot');
+      document.getElementById('auth-submit-btn').textContent = titles[mode];
+      document.getElementById('auth-switch-btn').textContent = mode === 'login' ? 'Sign Up' : 'Sign In';
+      document.getElementById('auth-modal').classList.remove('hidden');
+    }
+
+    async function submitAuth(e) {
+      e.preventDefault();
+      const email = document.getElementById('auth-email').value.trim();
+      const msg = document.getElementById('auth-msg');
+      if (authMode === 'forgot') {
+        const d = await (await fetch('/api/auth/forgot-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) })).json();
+        openAuthModal('reset');
+        msg.classList.remove('hidden');
+        msg.textContent = d.demo_token ? `Demo reset code: ${d.demo_token}` : d.message;
+        return;
+      }
+      if (authMode === 'reset') {
+        const res = await fetch('/api/auth/reset-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, token: document.getElementById('auth-token').value.trim(), new_password: document.getElementById('auth-password').value }) });
+        const d = await res.json();
+        if (!res.ok) return showToast(d.error || 'Reset failed');
+        showToast(d.message); openAuthModal('login'); return;
+      }
+      const res = await fetch(authMode === 'login' ? '/api/auth/login' : '/api/auth/register', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: document.getElementById('auth-name').value.trim(), company_name: document.getElementById('auth-company').value.trim(), email, password: document.getElementById('auth-password').value })
+      });
+      const d = await res.json();
+      if (!res.ok) return showToast(d.error || 'Error');
+      document.getElementById('auth-modal').classList.add('hidden'); checkAuth();
+    }
+    async function logout() { await fetch('/api/auth/logout', { method: 'POST' }); checkAuth(); }
+
+    async function upgradePro() {
+      const res = await fetch('/api/billing/create-order', { method: 'POST' });
+      const d = await res.json();
+      if (!res.ok) { showToast(d.error); return openAuthModal('login'); }
+      if (d.mode === 'demo') {
+        await fetch('/api/billing/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'demo' }) });
+        showToast('Upgraded to Pro (Demo mode)!'); return checkAuth();
+      }
+      const rzp = new Razorpay({
+        key: d.key_id, amount: d.amount, currency: 'INR', name: 'SiteLedger Pro', order_id: d.order_id,
+        handler: async resp => {
+          const v = await fetch('/api/billing/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(resp) });
+          if (v.ok) { showToast('Payment verified! Pro unlocked.'); checkAuth(); }
+        }
+      });
+      rzp.open();
+    }
+    checkAuth();
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

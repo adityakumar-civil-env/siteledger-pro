@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Pricing — SiteLedger v6{% endblock %}
+{% block content %}
+<section class="max-w-5xl mx-auto px-6 py-14 space-y-10">
+  <div class="text-center space-y-2 max-w-2xl mx-auto">
+    <p class="text-xs font-bold uppercase text-emerald-600">Simple &amp; Transparent</p>
+    <h1 class="text-3xl sm:text-4xl font-extrabold">Start Free. Upgrade When You Scale.</h1>
+    <p class="text-sm text-slate-600">Built for independent civil engineers, residential contractors, and growing construction firms.</p>
+  </div>
+
+  <div class="grid md:grid-cols-2 gap-6">
+    <div class="bg-white rounded-2xl border p-8 space-y-5 shadow-sm">
+      <div>
+        <span class="text-xs font-mono uppercase text-slate-400 font-bold">Starter</span>
+        <h2 class="text-2xl font-extrabold mt-1">Free</h2>
+        <p class="font-mono text-3xl font-bold mt-2">₹0 <span class="text-xs font-normal text-slate-500">/ forever</span></p>
+      </div>
+      <ul class="space-y-2.5 text-sm text-slate-600">
+        <li>✓ Up to 2 saved projects</li>
+        <li>✓ Full IS 1200 / CPWD DSR 2023 BOQ</li>
+        <li>✓ Room-by-Room Takeoff &amp; Risk Audit</li>
+        <li>✓ Stage-wise Burn Chart &amp; Expense Ledger</li>
+        <li>✓ Branded A4 PDF &amp; CSV Export</li>
+      </ul>
+      <a href="/estimator" class="block text-center bg-slate-100 hover:bg-slate-200 text-ink font-bold text-sm py-3 rounded-xl">Start Free Estimate</a>
+    </div>
+
+    <div class="bg-ink text-white rounded-2xl border border-slate-800 p-8 space-y-5 shadow-xl">
+      <div class="flex justify-between items-start">
+        <div>
+          <span class="text-xs font-mono uppercase text-emerald-400 font-bold">Pro Contractor</span>
+          <h2 class="text-2xl font-extrabold mt-1">SiteLedger Pro</h2>
+          <p class="font-mono text-3xl font-bold mt-2">₹499 <span class="text-xs font-normal text-slate-400">/ month</span></p>
+        </div>
+        <span class="text-[10px] font-mono bg-emerald-500 text-ink font-bold px-2.5 py-1 rounded-full">POPULAR</span>
+      </div>
+      <ul class="space-y-2.5 text-sm text-slate-300">
+        <li>✓ <strong class="text-white">Unlimited</strong> saved projects &amp; sites</li>
+        <li>✓ Everything in Free + Priority Gemini AI</li>
+        <li>✓ Multi-site expense &amp; vendor tracking</li>
+        <li>✓ Custom firm branding on A4 PDF quotes</li>
+        <li>✓ Razorpay instant activation</li>
+      </ul>
+      <button onclick="upgradePro()" class="w-full bg-emerald-500 hover:bg-emerald-400 text-ink font-bold text-sm py-3 rounded-xl">Upgrade to Pro ₹499</button>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -22,7 +22,8 @@ class SiteLedgerTests(unittest.TestCase):
         self.c2 = sl.app.test_client()
 
     def test_health_and_home(self):
-        self.assertEqual(self.c1.get("/").status_code, 200)
+        for route in ["/", "/estimator", "/scanner", "/tracker", "/pricing", "/dsr-guide", "/faq", "/about", "/contact", "/terms", "/privacy"]:
+            self.assertEqual(self.c1.get(route).status_code, 200, f"Failed route: {route}")
         res = self.c1.get("/health")
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.get_json()["status"], "ok")
