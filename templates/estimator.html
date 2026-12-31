@@ -52,6 +52,26 @@
           <div class="flex justify-between mb-1"><label class="text-xs font-semibold">Built-up Area (per floor)</label><span id="area-label" class="font-mono font-bold text-xs bg-slate-100 px-2 py-0.5 rounded">1,500 sq.ft</span></div>
           <input id="area-slider" type="range" min="800" max="5000" step="100" value="1500" oninput="calculate()" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer" />
         </div>
+                <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-semibold text-slate-600 block mb-1">Soil Type</label>
+            <select id="soil-select" onchange="calculate()" class="w-full rounded-lg border bg-slate-50 px-3 py-2 text-xs font-semibold">
+              <option value="normal" data-ff="1.00" data-sf="1.00" selected>Normal / Medium (1.00x)</option>
+              <option value="hard" data-ff="0.90" data-sf="0.96">Hard / Rocky (0.90x)</option>
+              <option value="soft" data-ff="1.18" data-sf="1.08">Soft Clay / Sand (1.18x)</option>
+              <option value="black_cotton" data-ff="1.32" data-sf="1.15">Black Cotton (1.32x)</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-600 block mb-1">Seismic Zone (IS 1893)</label>
+            <select id="zone-select" onchange="calculate()" class="w-full rounded-lg border bg-slate-50 px-3 py-2 text-xs font-semibold">
+              <option value="II" data-sf="1.00" data-cf="1.00">Zone II (Low)</option>
+              <option value="III" data-sf="1.07" data-cf="1.03" selected>Zone III (Moderate)</option>
+              <option value="IV" data-sf="1.14" data-cf="1.06">Zone IV (High)</option>
+              <option value="V" data-sf="1.22" data-cf="1.10">Zone V (Very High)</option>
+            </select>
+          </div>
+        </div>
         <div class="grid grid-cols-3 gap-2.5">
           <div><label class="text-[11px] font-semibold text-slate-500 block mb-1">Margin %</label><input id="margin-pct" type="number" value="10" oninput="calculate()" class="w-full rounded-lg border bg-slate-50 px-2.5 py-1.5 text-xs font-mono font-bold" /></div>
           <div><label class="text-[11px] font-semibold text-slate-500 block mb-1">Overhead %</label><input id="overhead-pct" type="number" value="8" oninput="calculate()" class="w-full rounded-lg border bg-slate-50 px-2.5 py-1.5 text-xs font-mono font-bold" /></div>
@@ -108,7 +128,7 @@
 
       <!-- CUSTOM RATES & MATERIAL SPECS -->
       <div id="rates" class="bg-white rounded-2xl border p-5 space-y-3 shadow-sm">
-        <div class="flex justify-between items-center"><h3 class="text-sm font-bold">Material Specs &amp; Market Rates</h3><button onclick="resetRates()" class="text-xs font-semibold text-slate-500 underline">Reset</button></div>
+        <div class="flex justify-between items-center"><h3 class="text-sm font-bold">Material Specs &amp; Market Rates</h3><div class="flex items-center gap-3"><button onclick="fetchLiveRates()" class="text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-lg hover:bg-emerald-100">↻ Live Rates</button><button onclick="resetRates()" class="text-xs font-semibold text-slate-500 underline">Reset</button></div></div>
         <div class="grid sm:grid-cols-4 gap-2.5">
           <select id="spec-masonry-sel" onchange="calculate()" class="rounded-xl border bg-slate-50 px-3 py-2 text-xs font-semibold"><option value="aac" selected>AAC Blocks (DSR 6.4)</option><option value="brick">Red Bricks (DSR 6.1)</option></select>
           <select id="spec-cement-sel" onchange="calculate()" class="rounded-xl border bg-slate-50 px-3 py-2 text-xs font-semibold"><option value="ppc" selected>PPC Grade (DSR 4.1)</option><option value="opc">OPC 53 (DSR 4.1)</option></select>
@@ -249,6 +269,21 @@
     document.querySelectorAll('.ws-tab').forEach(b => b.className = 'ws-tab px-4 py-2 rounded-lg text-slate-600');
     document.getElementById('tab-' + n).className = 'ws-tab px-4 py-2 rounded-lg bg-white shadow-sm';
   }
+  
+  async function fetchLiveRates() {
+    try {
+      const d = await (await fetch('/api/live-rates')).json();
+      if (d && d.rates) {
+        if (d.rates.cement_opc_50kg) document.getElementById('rate-cement').value = Math.round(d.rates.cement_opc_50kg);
+        if (d.rates.tmt_steel_fe500d_per_kg) document.getElementById('rate-steel').value = Math.round(d.rates.tmt_steel_fe500d_per_kg);
+        if (d.rates.river_sand_per_cft) document.getElementById('rate-sand').value = Math.round(d.rates.river_sand_per_cft);
+        if (d.rates.aggregate_20mm_per_cft) document.getElementById('rate-agg').value = Math.round(d.rates.aggregate_20mm_per_cft);
+        calculate();
+        showToast(`Rates updated (${d.source})`);
+      }
+    } catch (e) { showToast('Could not fetch live rates'); }
+  }
+
   function resetRates() { ['rate-cement','rate-steel','rate-sand','rate-agg','rate-labour'].forEach((id, i) => document.getElementById(id).value = [400,69,78,85,750][i]); calculate(); }
   function setMode(m) {
     document.getElementById('spec-masonry-sel').value = m === 'standard' ? 'brick' : 'aac';

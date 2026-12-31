@@ -82,5 +82,23 @@ class SiteLedgerTests(unittest.TestCase):
         self.assertTrue(len(fc["anomalies"]) >= 1)
 
 
+
+    def test_roadmap_routes(self):
+        cat = self.c1.get("/api/dsr-catalog?soil=black_cotton&zone=IV")
+        self.assertEqual(cat.status_code, 200)
+        self.assertGreaterEqual(cat.get_json()["total_items"], 100)
+
+        rates = self.c1.get("/api/live-rates")
+        self.assertEqual(rates.status_code, 200)
+        self.assertIn("cement_opc_50kg", rates.get_json()["rates"])
+
+        wa = self.c1.post("/webhook/whatsapp", json={"Body": "Paid Rs. 12,500 for cement"})
+        self.assertEqual(wa.status_code, 200)
+        self.assertEqual(wa.get_json()["parsed_amount_inr"], 12500.0)
+
+        seo = self.c1.get("/house-cost-kolkata")
+        self.assertEqual(seo.status_code, 200)
+        self.assertIn(b"Kolkata", seo.data)
+
 if __name__ == "__main__":
     unittest.main()

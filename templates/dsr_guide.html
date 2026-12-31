@@ -29,5 +29,54 @@
       </tbody>
     </table>
   </div>
+
+  <div class="space-y-4">
+    <div class="flex flex-wrap justify-between items-center gap-3">
+      <div>
+        <h2 class="text-xl font-extrabold">Searchable CPWD DSR Sub-Heads Catalog</h2>
+        <p class="text-xs text-slate-500">Live loaded from <code>/api/dsr-catalog</code> (<span id="dsr-total-count">100+</span> itemized rates).</p>
+      </div>
+      <input id="dsr-search" oninput="renderDsrCatalog()" placeholder="Search code, item, or category..." class="w-full sm:w-72 rounded-xl border bg-white px-3.5 py-2 text-xs" />
+    </div>
+    <div class="bg-white rounded-2xl border overflow-hidden shadow-sm overflow-x-auto">
+      <table class="w-full text-xs text-left">
+        <thead class="bg-slate-50 uppercase text-slate-500 border-b">
+          <tr><th class="px-4 py-3">Category</th><th class="px-4 py-3">Code</th><th class="px-4 py-3">Description</th><th class="px-4 py-3">Unit</th><th class="px-4 py-3 text-right">Base Rate (₹)</th></tr>
+        </thead>
+        <tbody id="dsr-catalog-body" class="divide-y">
+          <tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">Loading DSR catalog...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
 </section>
 {% endblock %}
+{% block scripts %}
+<script>
+  let allDsrRows = [];
+  async function loadDsrCatalog() {
+    try {
+      const d = await (await fetch('/api/dsr-catalog')).json();
+      document.getElementById('dsr-total-count').textContent = d.total_items || 0;
+      allDsrRows = [];
+      for (const [cat, items] of Object.entries(d.subheads || {})) {
+        for (const [code, desc, unit, rate] of items) {
+          allDsrRows.push({ cat, code, desc, unit, rate });
+        }
+      }
+      renderDsrCatalog();
+    } catch (e) {
+      document.getElementById('dsr-catalog-body').innerHTML = '<tr><td colspan="5" class="px-4 py-6 text-center text-red-500">Failed to load catalog.</td></tr>';
+    }
+  }
+  function renderDsrCatalog() {
+    const q = (document.getElementById('dsr-search').value || '').toLowerCase();
+    const filtered = allDsrRows.filter(r => r.cat.toLowerCase().includes(q) || r.code.toLowerCase().includes(q) || r.desc.toLowerCase().includes(q));
+    document.getElementById('dsr-catalog-body').innerHTML = filtered.length
+      ? filtered.map(r => `<tr><td class="px-4 py-2.5 text-slate-500">${esc(r.cat)}</td><td class="px-4 py-2.5 font-mono font-bold text-emerald-700">${esc(r.code)}</td><td class="px-4 py-2.5 font-medium">${esc(r.desc)}</td><td class="px-4 py-2.5 font-mono text-slate-500">${esc(r.unit)}</td><td class="px-4 py-2.5 text-right font-mono font-bold">₹${Number(r.rate).toLocaleString('en-IN')}</td></tr>`).join('')
+      : '<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">No matching DSR items.</td></tr>';
+  }
+  loadDsrCatalog();
+</script>
+{% endblock %}
+

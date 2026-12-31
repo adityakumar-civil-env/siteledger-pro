@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<section style="max-width:960px;margin:2rem auto;padding:1.5rem;">
+  <h1>House Construction Cost in {{ city_name }} (2026)</h1>
+  <p>Estimated turnkey rate in {{ city_name }}: <strong>₹{{ rate_min }} – ₹{{ rate_max }} per sq.ft</strong> (Seismic Zone {{ zone }}).</p>
+  <table style="width:100%;border-collapse:collapse;margin-top:1rem;">
+    <thead><tr><th align="left">Stage</th><th align="right">Share</th></tr></thead>
+    <tbody>
+      <tr><td>Foundation & Plinth</td><td align="right">15%</td></tr>
+      <tr><td>RCC Structure & Masonry</td><td align="right">35%</td></tr>
+      <tr><td>Plaster, Flooring & Doors</td><td align="right">28%</td></tr>
+      <tr><td>Plumbing, Electrical & Paint</td><td align="right">22%</td></tr>
+    </tbody>
+  </table>
+  <p style="margin-top:1.5rem;"><a href="/estimator">Open Full SiteLedger Estimator →</a></p>
+</section>
+{% endblock %}

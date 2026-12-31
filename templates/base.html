@@ -14,6 +14,8 @@
   <style>
     input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; height: 18px; width: 18px; border-radius: 9999px; background: #0f172a; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(15,23,42,.3); cursor: pointer; }
   </style>
+  <link rel="manifest" href="/static/manifest.json">
+  <script defer src="/static/js/i18n.js"></script>
 </head>
 <body class="bg-canvas text-ink font-sans antialiased min-h-screen flex flex-col">
   <div id="toast" class="fixed bottom-6 right-6 z-50 hidden bg-ink text-white text-sm px-4 py-3 rounded-xl shadow-xl"></div>
@@ -27,25 +29,26 @@
         SiteLedger <span class="text-[10px] font-mono bg-emerald-600 text-white px-1.5 py-0.5 rounded font-bold">v6</span>
       </a>
       <nav class="hidden md:flex items-center gap-5 text-sm font-medium">
-        <a href="/estimator" class="{{ 'text-ink font-bold' if active_page=='estimator' else 'text-slate-600 hover:text-ink' }}">Estimator &amp; BOQ</a>
-        <a href="/scanner" class="{{ 'text-ink font-bold' if active_page=='scanner' else 'text-slate-600 hover:text-ink' }}">AI Plan Scan</a>
-        <a href="/tracker" class="{{ 'text-ink font-bold' if active_page=='tracker' else 'text-slate-600 hover:text-ink' }}">Site Tracker</a>
-        <a href="/dsr-guide" class="{{ 'text-ink font-bold' if active_page=='dsr-guide' else 'text-slate-600 hover:text-ink' }}">DSR Guide</a>
-        <a href="/pricing" class="{{ 'text-ink font-bold' if active_page=='pricing' else 'text-slate-600 hover:text-ink' }}">Pricing</a>
+        <a href="/estimator" class="{{ 'text-ink font-bold' if active_page=='estimator' else 'text-slate-600 hover:text-ink' }}" data-i18n="Estimator &amp; BOQ">Estimator &amp; BOQ</a>
+        <a href="/scanner" class="{{ 'text-ink font-bold' if active_page=='scanner' else 'text-slate-600 hover:text-ink' }}" data-i18n="AI Plan Scan">AI Plan Scan</a>
+        <a href="/tracker" class="{{ 'text-ink font-bold' if active_page=='tracker' else 'text-slate-600 hover:text-ink' }}" data-i18n="Site Tracker">Site Tracker</a>
+        <a href="/dsr-guide" class="{{ 'text-ink font-bold' if active_page=='dsr-guide' else 'text-slate-600 hover:text-ink' }}" data-i18n="DSR Guide">DSR Guide</a>
+        <a href="/pricing" class="{{ 'text-ink font-bold' if active_page=='pricing' else 'text-slate-600 hover:text-ink' }}" data-i18n="Pricing">Pricing</a>
       </nav>
       <div class="flex items-center gap-2">
         <span id="db-badge" class="hidden lg:inline text-[10px] font-mono px-2 py-1 rounded bg-slate-100 text-slate-600">DB: ...</span>
         <div id="auth-area" class="flex items-center gap-2"></div>
         <button onclick="upgradePro()" class="hidden sm:inline text-xs font-bold bg-amber-500 text-white px-3 py-2 rounded-lg hover:bg-amber-600">Go Pro ₹499</button>
-        <a href="/estimator" class="text-xs font-semibold bg-ink text-white px-3.5 py-2 rounded-lg hover:bg-slate-800">Start Estimate</a>
+        <button onclick="window.SiteLedgerI18n && SiteLedgerI18n.toggle()" class="hidden sm:inline text-xs font-semibold border border-slate-300 bg-white px-2.5 py-2 rounded-lg hover:bg-slate-50" title="Switch Hindi / English">हिं / EN</button>
+        <a href="/estimator" data-i18n="Start Estimate" class="text-xs font-semibold bg-ink text-white px-3.5 py-2 rounded-lg hover:bg-slate-800">Start Estimate</a>
       </div>
     </div>
     <div class="md:hidden border-t border-slate-100 px-6 py-2 flex gap-4 overflow-x-auto text-xs font-semibold text-slate-600">
       <a href="/estimator" class="whitespace-nowrap">Estimator</a>
       <a href="/scanner" class="whitespace-nowrap">AI Scan</a>
       <a href="/tracker" class="whitespace-nowrap">Tracker</a>
-      <a href="/dsr-guide" class="whitespace-nowrap">DSR Guide</a>
-      <a href="/pricing" class="whitespace-nowrap">Pricing</a>
+      <a href="/dsr-guide" class="whitespace-nowrap" data-i18n="DSR Guide">DSR Guide</a>
+      <a href="/pricing" class="whitespace-nowrap" data-i18n="Pricing">Pricing</a>
     </div>
   </header>
 
@@ -101,7 +104,16 @@
           </ul>
         </div>
       </div>
-      <div class="mt-10 pt-6 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
+            <div class="mt-8 pt-5 border-t border-slate-100 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-slate-500">
+        <span class="font-mono uppercase tracking-wider text-slate-400 font-semibold">City Cost Guides:</span>
+        <a href="/house-cost-kolkata" class="hover:text-ink">Kolkata</a>
+        <a href="/house-cost-patna" class="hover:text-ink">Patna</a>
+        <a href="/house-cost-delhi" class="hover:text-ink">Delhi</a>
+        <a href="/house-cost-mumbai" class="hover:text-ink">Mumbai</a>
+        <a href="/house-cost-bengaluru" class="hover:text-ink">Bengaluru</a>
+        <a href="/house-cost-hyderabad" class="hover:text-ink">Hyderabad</a>
+      </div>
+      <div class="mt-6 pt-6 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
         <p class="font-mono">&copy; 2026 SiteLedger. Built for Indian Construction.</p>
         <div class="flex items-center gap-5">
           <a href="https://www.linkedin.com/in/aditya-kumar-757893339" target="_blank" rel="noopener noreferrer" class="hover:text-ink">LinkedIn</a>
@@ -209,5 +221,6 @@
     checkAuth();
   </script>
   {% block scripts %}{% endblock %}
+  <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("/static/sw.js").catch(()=>{});}</script>
 </body>
 </html>

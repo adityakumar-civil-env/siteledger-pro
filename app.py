@@ -1050,5 +1050,66 @@ def export_pdf(project_id):
     return Response(buf.getvalue(), mimetype="application/pdf", headers={"Content-Disposition": f"attachment; filename={safe}_quote.pdf"})
 
 
+
+
+# --- SiteLedger Roadmap Upgrades (Modular, non-destructive) ---
+try:
+    from flask_limiter import Limiter
+    from flask_limiter.util import get_remote_address
+    limiter = Limiter(get_remote_address, app=app, default_limits=["300 per day", "80 per hour"], storage_uri="memory://")
+except Exception:
+    limiter = None
+
+from data.dsr_catalog import DSR_SUBHEADS, SOIL_FACTORS, SEISMIC_ZONES, get_adjusted_factors, total_subhead_count
+from services.rates_feed import get_live_commodity_rates
+from services.vision_measure import analyze_blueprint_bytes
+
+CITY_SEO_DATA = {
+    "kolkata": {"city_name": "Kolkata", "rate_min": 1650, "rate_max": 2350, "zone": "III"},
+    "patna": {"city_name": "Patna", "rate_min": 1500, "rate_max": 2150, "zone": "III"},
+    "delhi": {"city_name": "Delhi", "rate_min": 1850, "rate_max": 2750, "zone": "IV"},
+    "mumbai": {"city_name": "Mumbai", "rate_min": 2150, "rate_max": 3250, "zone": "III"},
+    "bengaluru": {"city_name": "Bengaluru", "rate_min": 1900, "rate_max": 2800, "zone": "II"},
+    "hyderabad": {"city_name": "Hyderabad", "rate_min": 1750, "rate_max": 2500, "zone": "II"},
+}
+
+@app.route("/api/dsr-catalog")
+def api_dsr_catalog():
+    soil = request.args.get("soil", "normal")
+    zone = request.args.get("zone", "III")
+    return jsonify({
+        "total_items": total_subhead_count(),
+        "factors": get_adjusted_factors(soil, zone),
+        "soil_options": SOIL_FACTORS,
+        "seismic_zones": SEISMIC_ZONES,
+        "subheads": DSR_SUBHEADS,
+    })
+
+@app.route("/api/live-rates")
+def api_live_rates():
+    return jsonify(get_live_commodity_rates())
+
+@app.route("/api/vision-measure", methods=["POST"])
+def api_vision_measure():
+    f = request.files.get("file")
+    if not f:
+        return jsonify({"ok": False, "error": "No file uploaded"}), 400
+    return jsonify(analyze_blueprint_bytes(f.read()))
+
+@app.route("/webhook/whatsapp", methods=["POST"])
+def whatsapp_bill_webhook():
+    body = request.form.get("Body", "") or (request.get_json(silent=True) or {}).get("Body", "")
+    import re
+    amounts = re.findall(r"(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d{1,2})?)", body, flags=re.I)
+    parsed_amount = float(amounts[0].replace(",", "")) if amounts else None
+    return jsonify({"ok": True, "parsed_amount_inr": parsed_amount, "raw_message": body[:200]})
+
+@app.route("/house-cost-<city>")
+def city_seo_page(city):
+    data = CITY_SEO_DATA.get(city.lower())
+    if not data:
+        data = {"city_name": city.replace("-", " ").title(), "rate_min": 1600, "rate_max": 2400, "zone": "III"}
+    return render_template("city_seo.html", **data)
+
 if __name__ == "__main__":
     app.run(debug=os.environ.get("FLASK_DEBUG", "0") == "1", port=int(os.environ.get("PORT", 5000)))
