@@ -1,5 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Estimator &amp; DSR BOQ — SiteLedger v6{% endblock %}
+{% block title %}Estimator &amp; DSR BOQ — SiteLedger v6<div class="mx-auto max-w-7xl px-4 pb-6">
+  <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+    <strong>Engineering Disclaimer:</strong> All estimates, BOQ quantities, and soil/seismic indicators are for preliminary planning only and do not replace a licensed civil/structural engineer's site-specific design or certified quotation.
+  </div>
+</div>
+{% endblock %}
 {% block head_extra %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>{% endblock %}
 {% block content %}
 <section class="max-w-7xl mx-auto px-6 pt-8 pb-6">
@@ -70,6 +75,7 @@
               <option value="IV" data-sf="1.14" data-cf="1.06">Zone IV (High)</option>
               <option value="V" data-sf="1.22" data-cf="1.10">Zone V (Very High)</option>
             </select>
+            <p class="mt-1 text-[10px] text-slate-500">Informational only — confirm site SBC &amp; IS 1893 seismic detailing with a licensed engineer.</p>
           </div>
         </div>
         <div class="grid grid-cols-3 gap-2.5">
@@ -140,7 +146,7 @@
           <div><label class="text-[11px] text-slate-500 block mb-1">Steel (₹/kg)</label><input id="rate-steel" type="number" value="69" oninput="calculate()" class="w-full rounded-lg border px-2.5 py-1.5 text-xs font-mono font-bold" /></div>
           <div><label class="text-[11px] text-slate-500 block mb-1">Sand (₹/cft)</label><input id="rate-sand" type="number" value="78" oninput="calculate()" class="w-full rounded-lg border px-2.5 py-1.5 text-xs font-mono font-bold" /></div>
           <div><label class="text-[11px] text-slate-500 block mb-1">Aggregate (₹/cft)</label><input id="rate-agg" type="number" value="85" oninput="calculate()" class="w-full rounded-lg border px-2.5 py-1.5 text-xs font-mono font-bold" /></div>
-          <div><label class="text-[11px] text-slate-500 block mb-1">Labour (₹/day)</label><input id="rate-labour" type="number" value="750" oninput="calculate()" class="w-full rounded-lg border px-2.5 py-1.5 text-xs font-mono font-bold" /></div>
+          <div><label class="text-[11px] text-slate-500 block mb-1">Labour &amp; MEP allowance (₹/sq.ft)</label><input id="rate-labour" type="number" value="750" oninput="calculate()" class="w-full rounded-lg border px-2.5 py-1.5 text-xs font-mono font-bold" /></div>
         </div>
       </div>
     </div>
@@ -355,7 +361,11 @@
     document.getElementById('boq-foot').innerHTML = `<tr><td class="px-4 py-3 font-sans font-bold" colspan="4">Grand Total (Margin ${marginPct}%, OH ${overheadPct}%, GST ${gstEnabled?'18%':'0%'})</td><td class="px-4 py-3 text-right text-emerald-400 font-bold" colspan="2">${formatINR(grandTotal)}</td></tr>`;
     document.getElementById('purchase-body').innerHTML = [['Cement', cBags+' bags', '+3%', Math.round(cBags*1.03)+' bags'], ['TMT Steel', (sKgSel/1000).toFixed(2)+' t', '+4%', ((sKgSel*1.04)/1000).toFixed(2)+' t'], ['Sand', sdSel+' cft', '+6%', Math.round(sdSel*1.06)+' cft'], ['Aggregate', agg+' cft', '+5%', Math.round(agg*1.05)+' cft']].map(r=>`<tr><td class="px-4 py-3 font-semibold">${r[0]}</td><td class="px-4 py-3 font-mono text-xs">${r[1]}</td><td class="px-4 py-3 font-mono text-xs text-amber-600 font-bold">${r[2]}</td><td class="px-4 py-3 text-right font-mono font-bold">${r[3]}</td></tr>`).join('');
     const sk = Math.round(totalArea*0.35), usk = Math.round(totalArea*0.6);
-    document.getElementById('labour-content').innerHTML = `<div class="p-4 rounded-xl bg-slate-50 border"><p class="text-xs font-bold text-slate-400">Skilled</p><p class="font-mono text-2xl font-bold">${sk} days</p></div><div class="p-4 rounded-xl bg-slate-50 border"><p class="text-xs font-bold text-slate-400">Unskilled</p><p class="font-mono text-2xl font-bold">${usk} days</p></div><div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200"><p class="text-xs font-bold text-emerald-700">Est. Cost</p><p class="font-mono text-2xl font-bold text-emerald-700">${formatINR((sk*rL+usk*480)*cityMult)}</p></div>`;
+    // Labour & MEP allowance (rL) is an area-based project cost (INR/sq.ft).
+    // The workforce tab separately uses indicative daily wage assumptions.
+    const skilledDailyRate = 750, unskilledDailyRate = 480;
+    const workforceCost = (sk * skilledDailyRate + usk * unskilledDailyRate) * cityMult;
+    document.getElementById('labour-content').innerHTML = `<div class="p-4 rounded-xl bg-slate-50 border"><p class="text-xs font-bold text-slate-400">Skilled labour (indicative ₹/day)</p><p class="font-mono text-2xl font-bold">${sk} days</p></div><div class="p-4 rounded-xl bg-slate-50 border"><p class="text-xs font-bold text-slate-400">Unskilled labour (indicative ₹/day)</p><p class="font-mono text-2xl font-bold">${usk} days</p></div><div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200"><p class="text-xs font-bold text-emerald-700">Indicative workforce cost</p><p class="font-mono text-2xl font-bold text-emerald-700">${formatINR(workforceCost)}</p><p class="text-[10px] text-emerald-700 mt-1">Assumed wages: ₹750/day skilled, ₹480/day unskilled</p></div>`;
     document.getElementById('payments-content').innerHTML = STAGES.map((st, i) => `<div class="flex justify-between p-4 rounded-xl bg-slate-50 border"><div><p class="text-xs text-slate-400 font-mono">Milestone 0${i+1}</p><p class="font-bold">${st} (${Math.round(STAGE_ALLOC[st]*100)}%)</p></div><p class="font-mono font-bold text-lg">${formatINR(grandTotal*STAGE_ALLOC[st])}</p></div>`).join('');
 
     const wFound = 5 + currentFloors, wRcc = 4 + currentFloors * 3, wMas = 3 + currentFloors * 2, wFin = 5 + currentFloors * 2, totalW = wFound + wRcc + wMas + wFin;

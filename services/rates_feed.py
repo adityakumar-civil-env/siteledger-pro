@@ -4,12 +4,13 @@ import json
 from datetime import datetime, timezone
 
 BASELINE_RATES = {
-    "cement_opc_50kg": 395,
-    "tmt_steel_fe500d_per_kg": 66,
-    "river_sand_per_cft": 62,
-    "aggregate_20mm_per_cft": 48,
+    "cement_opc_50kg": 400,
+    "tmt_steel_fe500d_per_kg": 69,
+    "river_sand_per_cft": 78,
+    "aggregate_20mm_per_cft": 85,
     "red_bricks_per_unit": 9.5,
     "aac_block_per_unit": 62,
+    "labour_per_sqft": 750,
 }
 
 def get_live_commodity_rates() -> dict:

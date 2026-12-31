@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import io
 import json
+import math
 import os
 import re
 import secrets
@@ -256,6 +257,89 @@ def send_reset_email(to_email, token):
     return True
 
 
+
+CUSTOM_RATE_BOUNDS = {
+    "cement": (50.0, 5000.0),
+    "steel": (10.0, 500.0),
+    "sand": (5.0, 1000.0),
+    "agg": (5.0, 1000.0),
+    "labour": (50.0, 10000.0),
+}
+
+
+def validate_custom_rates(raw_rates):
+    """Validate optional custom INR rates before persisting or using them."""
+    if raw_rates is None:
+        return {}, None
+    if not isinstance(raw_rates, dict):
+        return None, "custom_rates must be an object"
+    validated = {}
+    for key, value in raw_rates.items():
+        if key not in CUSTOM_RATE_BOUNDS:
+            return None, f"Unknown custom rate key: {key}"
+        if isinstance(value, bool) or value is None:
+            return None, f"Invalid rate for {key}: must be a finite number"
+        try:
+            number = float(value)
+        except (TypeError, ValueError, OverflowError):
+            return None, f"Invalid rate for {key}: must be numeric"
+        if not math.isfinite(number):
+            return None, f"Invalid rate for {key}: must be finite"
+        low, high = CUSTOM_RATE_BOUNDS[key]
+        if not low <= number <= high:
+            return None, f"Rate for {key} must be between {low:g} and {high:g}"
+        validated[key] = number
+    return validated, None
+
+
+def calculate_project_budgets(area_per_floor, floors, city, margin_pct, overhead_pct,
+                              gst_enabled, masonry_spec, cement_spec, steel_spec,
+                              plaster_spec, custom_rates=None):
+    """Server-side equivalent of the estimator's calculate() budget formula."""
+    total_area = int(area_per_floor) * int(floors)
+    city_mult = CITY_MULT.get(city, 1.00)
+    rates = custom_rates or {}
+    r_c = float(rates.get("cement", 400))
+    r_s = float(rates.get("steel", 69))
+    r_sd = float(rates.get("sand", 78))
+    r_a = float(rates.get("agg", 85))
+    r_l = float(rates.get("labour", 750))
+
+    is_aac = "aac" in (masonry_spec or "").lower()
+    is_ppc = "ppc" in (cement_spec or "").lower()
+    is_fe550d = "550" in (steel_spec or "").lower()
+    is_opt_plaster = "12" in (plaster_spec or "").lower()
+    steel_factor = 3.5 + (int(floors) - 1) * 0.25
+
+    cement_bags = round(total_area * 0.42)
+    steel_standard = total_area * steel_factor
+    steel_selected = steel_standard * (0.94 if is_fe550d else 1.0)
+    sand_standard = round(total_area * 1.8)
+    sand_selected = round(sand_standard * (0.88 if is_opt_plaster else 1.0))
+    aggregate = round(total_area * 1.35)
+
+    standard_base = (
+        cement_bags * r_c * 1.08 * city_mult
+        + steel_standard * r_s * city_mult
+        + total_area * 245 * city_mult
+        + sand_standard * r_sd * city_mult
+        + aggregate * r_a * city_mult
+        + total_area * 410 * city_mult
+        + total_area * r_l * 0.58 * city_mult
+    )
+    optimized_base = (
+        cement_bags * r_c * (0.97 if is_ppc else 1.08) * city_mult
+        + steel_selected * r_s * city_mult
+        + total_area * (205 if is_aac else 245) * city_mult
+        + sand_selected * r_sd * city_mult
+        + aggregate * r_a * city_mult
+        + total_area * 405 * city_mult
+        + total_area * r_l * 0.55 * city_mult
+    )
+    multiplier = (1 + (float(margin_pct) + float(overhead_pct)) / 100) * (1.18 if gst_enabled else 1.0)
+    return round(standard_base * multiplier), round(optimized_base * multiplier)
+
+
 def compute_project_boq(project):
     """Compute IS 1200 / CPWD DSR 2023 BOQ line items for a saved project."""
     total_area = int(project["area_per_floor"]) * int(project["floors"])
@@ -290,7 +374,7 @@ def compute_project_boq(project):
         ("DSR 13.1 / IS 1200 P-12" if is_opt_plaster else "DSR 13.4 / IS 1200 P-12", "Sand & Plaster (12mm)" if is_opt_plaster else "Sand & Plaster (18mm)", f"{sd_sel} cft", sd_sel * r_sd * city_mult),
         ("DSR 4.2 / IS 383", "Coarse Aggregate (10/20mm)", f"{agg} cft", agg * r_a * city_mult),
         ("DSR 11.41 / IS 1200 P-11", "Finishing (Tiles, Paint, Doors)", f"{total_area} sq.ft", total_area * 405 * city_mult),
-        ("CPWD MEP / LAB-01", "MEP Services & Labour", "Lump sum", total_area * r_l * 0.55 * city_mult),
+        ("CPWD MEP / LAB-01", "MEP Services & Labour", f"{total_area} sq.ft (INR/sq.ft basis)", total_area * r_l * 0.55 * city_mult),
     ]
 
 
@@ -612,12 +696,31 @@ def create_project():
     try:
         area_per_floor = max(100, int(data.get("area_per_floor", 1500)))
         floors = max(1, min(10, int(data.get("floors", 2))))
-        std_budget = float(data.get("standard_budget", 0))
-        opt_budget = float(data.get("optimized_budget", 0))
         margin_pct = float(data.get("margin_pct", 10))
         overhead_pct = float(data.get("overhead_pct", 8))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return jsonify({"error": "Invalid numeric project fields"}), 400
+    if not math.isfinite(margin_pct) or not math.isfinite(overhead_pct):
+        return jsonify({"error": "Margin and overhead percentages must be finite numbers"}), 400
+    if not (0 <= margin_pct <= 100) or not (0 <= overhead_pct <= 100):
+        return jsonify({"error": "Margin and overhead percentages must be between 0 and 100"}), 400
+    city = data.get("city", "Kolkata")
+    if city not in CITY_MULT:
+        return jsonify({"error": "Unsupported city profile"}), 400
+    custom_rates, rate_error = validate_custom_rates(data.get("custom_rates", {}))
+    if rate_error:
+        return jsonify({"error": rate_error}), 400
+    gst_enabled = data.get("gst_enabled", True)
+    if not isinstance(gst_enabled, bool):
+        return jsonify({"error": "gst_enabled must be a boolean"}), 400
+    masonry_spec = data.get("masonry_spec", "AAC Blocks")
+    cement_spec = data.get("cement_spec", "PPC Grade")
+    steel_spec = data.get("steel_spec", "Fe550D")
+    plaster_spec = data.get("plaster_spec", "12mm Optimized")
+    std_budget, opt_budget = calculate_project_budgets(
+        area_per_floor, floors, city, margin_pct, overhead_pct, gst_enabled,
+        masonry_spec, cement_spec, steel_spec, plaster_spec, custom_rates,
+    )
     with db_conn() as conn:
         is_pro = bool(user and user.get("plan") == "pro")
         if not is_pro:
@@ -640,24 +743,24 @@ def create_project():
                 gid,
                 name,
                 (data.get("company_name") or (user["company_name"] if user else "")).strip(),
-                data.get("city", "Kolkata"),
+                city,
                 area_per_floor,
                 floors,
                 std_budget,
                 opt_budget,
                 margin_pct,
                 overhead_pct,
-                1 if data.get("gst_enabled", True) else 0,
-                data.get("masonry_spec", "AAC Blocks"),
-                data.get("cement_spec", "PPC Grade"),
-                data.get("steel_spec", "Fe550D"),
-                data.get("plaster_spec", "12mm Optimized"),
-                json.dumps(data.get("custom_rates", {})),
+                1 if gst_enabled else 0,
+                masonry_spec,
+                cement_spec,
+                steel_spec,
+                plaster_spec,
+                json.dumps(custom_rates),
                 datetime.now().strftime("%Y-%m-%d %H:%M"),
             ),
             return_id=True,
         )
-    return jsonify({"id": pid, "status": "created"}), 201
+    return jsonify({"id": pid, "status": "created", "standard_budget": std_budget, "optimized_budget": opt_budget}), 201
 
 
 @app.route("/api/projects/<int:project_id>", methods=["PUT"])
@@ -1043,7 +1146,8 @@ def export_pdf(project_id):
         ("PADDING", (0, 0), (-1, -1), 5),
         ("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold"),
     ]))
-    story += [et, Spacer(1, 24), Paragraph("Authorized Signatory: ______________________        Client Signature: ______________________", styles["Normal"])]
+    disclaimer_text = "<b>Engineering Disclaimer:</b> This BOQ and cost estimate are for preliminary planning only and do not constitute structural, geotechnical, or contractual advice. Verify all soil bearing capacities, IS 1893 seismic detailing, quantities, and local DSR rates with a licensed civil/structural engineer before execution."
+    story += [et, Spacer(1, 14), Paragraph(disclaimer_text, styles["BodyText"]), Spacer(1, 20), Paragraph("Authorized Signatory: ______________________        Client Signature: ______________________", styles["Normal"])]
     doc.build(story)
     buf.seek(0)
     safe = "".join(c if c.isalnum() else "_" for c in project["name"]).strip("_") or "siteledger"

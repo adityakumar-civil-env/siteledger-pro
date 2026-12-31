@@ -100,5 +100,62 @@ class SiteLedgerTests(unittest.TestCase):
         self.assertEqual(seo.status_code, 200)
         self.assertIn(b"Kolkata", seo.data)
 
+
+    def test_p0_server_recalculates_manipulated_budgets(self):
+        payload = {
+            "name": "Tampered Budget Villa", "city": "Kolkata",
+            "area_per_floor": 1500, "floors": 2,
+            "standard_budget": 1, "optimized_budget": 1,
+            "margin_pct": 10, "overhead_pct": 8, "gst_enabled": True,
+            "masonry_spec": "AAC Blocks", "cement_spec": "PPC Grade",
+            "steel_spec": "Fe550D", "plaster_spec": "12mm Optimized",
+            "custom_rates": {"cement": 400, "steel": 69, "sand": 78, "agg": 85, "labour": 750},
+        }
+        response = self.c1.post("/api/projects", json=payload)
+        self.assertEqual(response.status_code, 201)
+        result = response.get_json()
+        expected = sl.calculate_project_budgets(
+            1500, 2, "Kolkata", 10, 8, True, "AAC Blocks", "PPC Grade",
+            "Fe550D", "12mm Optimized", payload["custom_rates"],
+        )
+        self.assertEqual((result["standard_budget"], result["optimized_budget"]), expected)
+        self.assertNotEqual(result["standard_budget"], 1)
+        saved = self.c1.get("/api/projects").get_json()[0]
+        self.assertEqual(saved["standard_budget"], expected[0])
+        self.assertEqual(saved["optimized_budget"], expected[1])
+
+    def test_p0_invalid_custom_rates_rejected(self):
+        bad_rates = ["bad", {"cement": "abc"}, {"steel": -1}, {"sand": float("nan")},
+                     {"agg": float("inf")}, {"labour": 100001}, {"cement": True}, {"unknown": 10}]
+        for rates in bad_rates:
+            response = self.c1.post("/api/projects", json={"name": "Bad rate", "custom_rates": rates})
+            self.assertEqual(response.status_code, 400, repr(rates))
+
+    def test_p0_invalid_percentages_rejected(self):
+        for payload in ({"margin_pct": -1}, {"margin_pct": 101}, {"overhead_pct": -1},
+                        {"overhead_pct": 101}, {"margin_pct": float("nan")},
+                        {"overhead_pct": float("inf")}):
+            response = self.c1.post("/api/projects", json={"name": "Bad percentage", **payload})
+            self.assertEqual(response.status_code, 400, repr(payload))
+
+    def test_p0_valid_project_and_labour_unit(self):
+        response = self.c1.post("/api/projects", json={
+            "name": "Valid Kolkata Home", "city": "Kolkata", "area_per_floor": 1200,
+            "floors": 2, "margin_pct": 12, "overhead_pct": 6, "gst_enabled": False,
+            "custom_rates": {"cement": 410, "steel": 70, "sand": 80, "agg": 88, "labour": 780},
+        })
+        self.assertEqual(response.status_code, 201)
+        project = self.c1.get("/api/projects").get_json()[0]
+        labour = [row for row in sl.compute_project_boq(project) if row[0] == "CPWD MEP / LAB-01"][0]
+        self.assertIn("sq.ft", labour[2])
+
+
+    def test_labour_tab_uses_daily_wages_not_area_allowance(self):
+        from pathlib import Path
+        html = (Path(__file__).resolve().parents[1] / "templates" / "estimator.html").read_text(encoding="utf-8")
+        self.assertIn("const skilledDailyRate = 750, unskilledDailyRate = 480", html)
+        self.assertIn("const workforceCost = (sk * skilledDailyRate + usk * unskilledDailyRate) * cityMult", html)
+        self.assertNotIn("(sk*rL+usk*480)*cityMult", html)
+
 if __name__ == "__main__":
     unittest.main()
